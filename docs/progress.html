@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiskLens Progress</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c2430; --muted:#667085; --line:#e4e7ec; --done:#1a9f5c; --wip:#d98a00; --todo:#98a2b3; --wait:#3b6fd9; --bar:#e9ecf1; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f141b; --card:#171e28; --text:#e8ecf2; --muted:#98a2b3; --line:#27303d; --done:#35c07a; --wip:#f0a92b; --todo:#6b7686; --wait:#6c9bff; --bar:#242d3a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:16px; margin:28px 0 10px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .big { font-size:30px; font-weight:650; } .lbl { color:var(--muted); font-size:13px; }
+  .bar { height:8px; background:var(--bar); border-radius:99px; overflow:hidden; margin-top:8px; }
+  .bar > i { display:block; height:100%; border-radius:99px; }
+  .row { display:grid; grid-template-columns:34px 1fr auto; gap:12px; align-items:center; padding:12px 16px; background:var(--card); border:1px solid var(--line); border-radius:10px; margin-bottom:8px; }
+  .num { font-weight:650; color:var(--muted); }
+  .name { font-weight:600; } .note { color:var(--muted); font-size:13px; }
+  .tag { font-size:12px; font-weight:600; padding:2px 9px; border-radius:99px; border:1px solid currentColor; white-space:nowrap; }
+  .done{color:var(--done)} .wip{color:var(--wip)} .todo{color:var(--todo)} .wait{color:var(--wait)}
+  ul { margin:6px 0 0; padding-left:20px; } li { margin:3px 0; }
+  .foot { color:var(--muted); font-size:12px; margin-top:28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>RiskLens: project progress</h1>
+  <p class="sub">CS-4075 CloudScale · deadline Sun 8 Nov 2026, 12:00 PKT · AWS budget cap $50 · snapshot <span id="asof"></span></p>
+
+  <div class="grid">
+    <div class="card"><div class="lbl">Overall (estimate)</div><div class="big" id="overall">0%</div><div class="bar"><i id="overallbar" style="background:var(--done)"></i></div></div>
+    <div class="card"><div class="lbl">Bolts finished</div><div class="big" id="doneCount">0 / 14</div><div class="lbl">applied or fully verified</div></div>
+    <div class="card"><div class="lbl">Tests passing</div><div class="big">18</div><div class="lbl">10 risk engine + 8 API (local)</div></div>
+    <div class="card"><div class="lbl">Time left</div><div class="big" id="left">-</div><div class="lbl">until 12:00 PKT Sunday</div></div>
+  </div>
+
+  <h2>Bolts (spec section 17)</h2>
+  <div id="bolts"></div>
+
+  <h2>Waiting on you</h2>
+  <div class="card"><ul id="waiting"></ul></div>
+
+  <h2>AWS state</h2>
+  <div class="card">
+    <ul>
+      <li><b>Applied:</b> Terraform state bucket and the $50 budget (6 resources).</li>
+      <li><b>Planned, not applied:</b> network (43 resources, about $0.01/hour while running).</li>
+      <li><b>Not created yet:</b> everything else. Actual spend so far is not shown here; check Cost Explorer.</li>
+    </ul>
+  </div>
+
+  <p class="foot">Percentages are my own estimates, not measurements. Source of truth: <code>vault/Status.md</code> and <code>AI-DLC-LOG.md</code>. To update this page, edit the <code>BOLTS</code> array in the file.</p>
+</main>
+<script>
+const BOLTS = [
+  { n:0,  name:"Bootstrap",                 pct:80,  s:"done", note:"State bucket + $50 budget applied and verified. Left for you: Bedrock access, quotas, GitHub repo + invite, DNS check, budget screenshot." },
+  { n:1,  name:"Network",                   pct:60,  s:"wait", note:"Terraform written and planned (43 add). Waiting for your approval to apply, then verify with a throwaway instance." },
+  { n:2,  name:"Storage + IAM",             pct:0,   s:"todo", note:"4 buckets, lifecycle, CORS and all least-privilege roles." },
+  { n:3,  name:"Risk engine + backend (local)", pct:90, s:"wip", note:"Engine (B2-B14, C5) and API done, 18 tests green. Forecast, what-if and narrative routes come with bolts 8 and 9." },
+  { n:4,  name:"Database + Auth",           pct:0,   s:"todo", note:"RDS PostgreSQL, Cognito pool, app client, admin group." },
+  { n:5,  name:"Data pipeline",             pct:0,   s:"todo", note:"price-fetcher, prices-ingest, schedule, 5-year backfill." },
+  { n:6,  name:"Compute",                   pct:0,   s:"todo", note:"Launch template, ASG, ALB, scaling policy." },
+  { n:7,  name:"Messaging, jobs, alerts",   pct:0,   s:"todo", note:"SQS + DLQ, SNS, csv-ingest, analysis-worker." },
+  { n:8,  name:"SageMaker forecasting",     pct:0,   s:"todo", note:"Dataset, training, serverless endpoint, forecast APIs." },
+  { n:9,  name:"Bedrock",                   pct:0,   s:"todo", note:"What-if parser, narrative, PDF report." },
+  { n:10, name:"Frontend + CDN + DNS",      pct:0,   s:"todo", note:"React app, CloudFront, ACM, Route 53." },
+  { n:11, name:"Public market endpoint",    pct:0,   s:"todo", note:"API Gateway + market-api Lambda." },
+  { n:12, name:"Monitoring + load tests",   pct:0,   s:"todo", note:"Dashboard, alarms, Locust, failure drills." },
+  { n:13, name:"Docs, video, submit",       pct:0,   s:"todo", note:"Diagram, report PDF, 5-8 min video, README, tag v1.0." }
+];
+const WAITING = [
+  "Approve applying the Bolt 1 network plan (or tell me to keep building locally).",
+  "Enable Bedrock model access (Haiku-class + Nova Lite) and confirm the model ID.",
+  "Check SageMaker quotas: ml.m5.large for training and serverless endpoints.",
+  "Source the 5-year price history (15 stocks, KSE-100, gold, USD/PKR) for the backfill.",
+  "Create the private GitHub repo and invite the instructor (say the word and I will create and push it).",
+  "Check that your free DNS provider allows NS records for the subdomain.",
+  "Take a dated screenshot of the AWS Budget for the report."
+];
+const LABEL = { done:"Done", wip:"In progress", wait:"Needs your OK", todo:"Not started" };
+const COLOR = { done:"var(--done)", wip:"var(--wip)", wait:"var(--wait)", todo:"var(--todo)" };
+
+document.getElementById("bolts").innerHTML = BOLTS.map(b => `
+  <div class="row">
+    <div class="num">${b.n}</div>
+    <div><div class="name">${b.name}</div><div class="note">${b.note}</div>
+      <div class="bar"><i style="width:${b.pct}%;background:${COLOR[b.s]}"></i></div></div>
+    <span class="tag ${b.s}">${LABEL[b.s]} · ${b.pct}%</span>
+  </div>`).join("");
+document.getElementById("waiting").innerHTML = WAITING.map(w => `<li>${w}</li>`).join("");
+
+const overall = Math.round(BOLTS.reduce((a,b) => a + b.pct, 0) / BOLTS.length);
+document.getElementById("overall").textContent = overall + "%";
+document.getElementById("overallbar").style.width = overall + "%";
+document.getElementById("doneCount").textContent = BOLTS.filter(b => b.pct === 100).length + " / " + BOLTS.length;
+document.getElementById("asof").textContent = "6 Nov 2026";
+
+const deadline = new Date("2026-11-08T12:00:00+05:00");
+const ms = deadline - new Date();
+document.getElementById("left").textContent = ms <= 0 ? "passed" :
+  Math.floor(ms/36e5) + "h " + Math.floor(ms%36e5/6e4) + "m";
+</script>
+</body>
+</html>
