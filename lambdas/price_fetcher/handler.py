@@ -133,7 +133,6 @@ def is_holiday(today: dict, previous: dict | None) -> bool:
 def handler(event, context):
     """Event (all optional): {"date": "YYYY-MM-DD" to override the market date, "force": true to overwrite an existing day}."""
     import boto3
-    from botocore.exceptions import ClientError
 
     s3 = boto3.client("s3")
     bucket = os.environ["DATA_BUCKET"]
@@ -147,12 +146,9 @@ def handler(event, context):
         return {"date": day, "status": "market_open", "rows": 0}  # session may still be running; retry after close
     key = f"prices/daily/{day}.csv"
     if not event.get("force"):
-        try:
-            s3.head_object(Bucket=bucket, Key=key)
+        # list (not head): the role may list prices/daily/ but a HEAD on a missing key would answer 403 without s3:ListBucket
+        if s3.list_objects_v2(Bucket=bucket, Prefix=key, MaxKeys=1).get("KeyCount", 0) > 0:
             return {"date": day, "status": "already_loaded", "rows": 0}  # holiday/weekend: portal still shows the last session
-        except ClientError as e:
-            if e.response["Error"]["Code"] not in ("404", "NoSuchKey", "NotFound"):
-                raise
 
     token = extract_req_id(home)
     html = get_with_retry(f"{PSX}/market-watch", {"X-Requested-With": "XMLHttpRequest", "Referer": PSX + "/",

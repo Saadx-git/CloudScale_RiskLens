@@ -21,7 +21,7 @@ locals {
       env = local.common_env
     }
     analysis-worker = {
-      vpc = true, memory = 2048, timeout = 300, layer = true
+      vpc = true, memory = 2048, timeout = 300, layer = false # numpy/pandas are bundled in the zip
       env = merge(local.common_env, {
         ALERTS_TOPIC_ARN = var.alerts_topic_arn
         REPORTS_BUCKET   = var.reports_bucket

@@ -89,8 +89,9 @@ class FakeS3:
         if Key not in self.objs:
             raise ClientError({"Error": {"Code": "404", "Message": "nf"}}, "HeadObject")
 
-    def list_objects_v2(self, Bucket, Prefix):  # noqa: N803
-        return {"Contents": [{"Key": k} for k in self.objs if k.startswith(Prefix)]}
+    def list_objects_v2(self, Bucket, Prefix, MaxKeys=1000):  # noqa: N803
+        hits = [k for k in self.objs if k.startswith(Prefix)][:MaxKeys]
+        return {"Contents": [{"Key": k} for k in hits], "KeyCount": len(hits)}
 
     def get_object(self, Bucket, Key):  # noqa: N803
         import io

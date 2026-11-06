@@ -136,7 +136,7 @@ data "aws_iam_policy_document" "price_fetcher" {
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = ["raw/*", "raw/"]
+      values   = ["raw/*", "raw/", "prices/daily/*", "prices/daily/"]
     }
   }
   statement {

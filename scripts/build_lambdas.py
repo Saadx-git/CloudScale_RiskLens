@@ -12,7 +12,8 @@ LAMBDAS = {  # name -> (source dir, extra pip packages, include risk_engine)
     "price-fetcher": ("price_fetcher", ["beautifulsoup4==4.12.3"], False),
     "prices-ingest": ("prices_ingest", ["pg8000==1.31.6", "scramp==1.5.0", "python-dateutil==2.9.0.post0"], False),
     "csv-ingest": ("csv_ingest", ["pg8000==1.31.6", "scramp==1.5.0", "python-dateutil==2.9.0.post0"], False),
-    "analysis-worker": ("analysis_worker", ["pg8000==1.31.6", "scramp==1.5.0", "python-dateutil==2.9.0.post0", "reportlab==4.2.5"], True),  # numpy/pandas come from the AWS layer
+    "analysis-worker": ("analysis_worker", ["pg8000==1.31.6", "scramp==1.5.0", "python-dateutil==2.9.0.post0", "reportlab==4.2.5",
+                         "numpy==2.5.4", "pandas==3.1.1", "tzdata==2026.6"], True),  # own numpy/pandas: the AWS layer segfaults on DatetimeIndex
     "market-api": ("market_api", ["pg8000==1.31.6", "scramp==1.5.0", "python-dateutil==2.9.0.post0"], False),
 }
 
@@ -23,7 +24,9 @@ def build(name: str) -> Path:
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", str(out), "--platform",
-                    "manylinux2014_aarch64", "--only-binary=:all:", "--python-version", "3.12", *pkgs], check=True)
+                    "manylinux2014_aarch64", "--platform", "manylinux_2_28_aarch64", "--only-binary=:all:", "--python-version", "3.12", *pkgs], check=True)
+    for t in list(out.rglob("tests")) + list(out.rglob("__pycache__")):  # trim size; keeps the zip under the 50 MB upload limit
+        shutil.rmtree(t, ignore_errors=True)
     shutil.copy(ROOT / "lambdas" / src / "handler.py", out / "handler.py")
     shutil.copytree(ROOT / "lambdas" / "shared", out / "shared", ignore=shutil.ignore_patterns("__pycache__"))
     if engine:
