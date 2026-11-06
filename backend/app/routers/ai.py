@@ -35,7 +35,9 @@ async def whatif(body: WhatIfIn, p: dict = Depends(owned_portfolio), user: Curre
     try:
         raw = await asyncio.to_thread(bedrock.get_bedrock().interpret_scenario, body.prompt)
         parsed = WhatIfOut(**raw)
-    except (ValidationError, bedrock.BedrockError, TypeError) as e:
+    except bedrock.BedrockError as e:
+        raise api_error(503, "ai_unavailable", "The AI model is not available right now. Try again shortly.") from e
+    except (ValidationError, TypeError) as e:
         raise api_error(422, "ai_unparseable", "Could not interpret scenario") from e
     shocks = parsed.model_dump(include={"kse100_pct", "usdpkr_pct", "gold_pct", "rate_bps", "sector_pct"})
     sid = (await session.execute(text("""INSERT INTO scenarios (user_id, name, shocks, source, prompt)
@@ -77,7 +79,10 @@ async def narrative(p: dict = Depends(owned_portfolio), user: CurrentUser = Depe
                "es95_1d": snap["es95_1d"], "mc_var95_21d": snap["mc_var95_21d"], "regime": snap["regime"],
                "top_risk_contributors": [{"ticker": t, **v} for t, v in rc], "sector_weights": m["sector"],
                "recent_stress_results": [dict(s) for s in stresses], "forecast_21d": [dict(f) for f in forecasts]}
-    text_out, tin, tout = await asyncio.to_thread(bedrock.get_bedrock().narrate, json.loads(json.dumps(summary, default=float)))
+    try:
+        text_out, tin, tout = await asyncio.to_thread(bedrock.get_bedrock().narrate, json.loads(json.dumps(summary, default=float)))
+    except bedrock.BedrockError as e:
+        raise api_error(503, "ai_unavailable", "The AI model is not available right now. Try again shortly.") from e
     metrics.put("BedrockInputTokens", tin, "Count")
     metrics.put("BedrockOutputTokens", tout, "Count")
     await session.execute(text("""INSERT INTO ai_reports (snapshot_id, model_id, narrative, input_tokens, output_tokens)

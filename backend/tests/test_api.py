@@ -140,3 +140,25 @@ def test_cloudfront_signed_url_verifies():
     policy = ('{"Statement":[{"Resource":"https://d111.cloudfront.net/reports/u/j.pdf","Condition":'
               '{"DateLessThan":{"AWS:EpochTime":1893456000}}}]}').encode()
     key.public_key().verify(sig, policy, padding.PKCS1v15(), hashes.SHA1())  # raises if invalid
+
+
+def test_real_bedrock_falls_back_when_primary_unavailable(monkeypatch):
+    from app.services import bedrock
+    from botocore.exceptions import ClientError
+
+    calls = []
+
+    class Stub:
+        def converse(self, modelId, **kw):
+            calls.append(modelId)
+            if modelId == "primary":
+                raise ClientError({"Error": {"Code": "ResourceNotFoundException", "Message": "no access"}}, "Converse")
+            return {"output": {"message": {"content": [{"toolUse": {"input": {"kse100_pct": -5}}}]}}}
+
+    b = bedrock.RealBedrock.__new__(bedrock.RealBedrock)
+    b._c, b._models = Stub(), ["primary", "fallback"]
+    assert b.interpret_scenario("x") == {"kse100_pct": -5} and calls == ["primary", "fallback"]
+    b._models = ["primary"]
+    import pytest
+    with pytest.raises(bedrock.BedrockError):
+        b.interpret_scenario("x")

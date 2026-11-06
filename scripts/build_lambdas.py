@@ -10,10 +10,10 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST, BUILD = ROOT / "dist", ROOT / "build" / "lambdas"
 LAMBDAS = {  # name -> (source dir, extra pip packages, include risk_engine)
     "price-fetcher": ("price_fetcher", ["beautifulsoup4==4.12.3"], False),
-    "prices-ingest": ("prices_ingest", ["pg8000==1.31.2"], False),
-    "csv-ingest": ("csv_ingest", ["pg8000==1.31.2"], False),
-    "analysis-worker": ("analysis_worker", ["pg8000==1.31.2", "reportlab==4.2.5"], True),  # numpy/pandas come from the AWS layer
-    "market-api": ("market_api", ["pg8000==1.31.2"], False),
+    "prices-ingest": ("prices_ingest", ["pg8000==1.31.6", "scramp==1.5.0", "python-dateutil==2.9.0.post0"], False),
+    "csv-ingest": ("csv_ingest", ["pg8000==1.31.6", "scramp==1.5.0", "python-dateutil==2.9.0.post0"], False),
+    "analysis-worker": ("analysis_worker", ["pg8000==1.31.6", "scramp==1.5.0", "python-dateutil==2.9.0.post0", "reportlab==4.2.5"], True),  # numpy/pandas come from the AWS layer
+    "market-api": ("market_api", ["pg8000==1.31.6", "scramp==1.5.0", "python-dateutil==2.9.0.post0"], False),
 }
 
 

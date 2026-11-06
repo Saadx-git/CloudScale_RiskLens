@@ -46,22 +46,38 @@ class RealBedrock:
         import boto3
 
         s = get_settings()
-        self._c, self._model = boto3.client("bedrock-runtime", region_name=s.region), s.bedrock_model_id
+        self._c = boto3.client("bedrock-runtime", region_name=s.region)
+        # primary model first; Nova Lite is the documented fallback if the primary is unavailable to this account
+        self._models = [m for m in (s.bedrock_model_id, s.bedrock_fallback_model_id) if m]
+
+    def _converse(self, **kwargs):
+        """Try each configured model in order; only access/availability errors move on to the next one."""
+        from botocore.exceptions import ClientError
+
+        last: Exception | None = None
+        for model in self._models:
+            try:
+                return self._c.converse(modelId=model, **kwargs)
+            except ClientError as e:
+                if e.response["Error"]["Code"] not in ("ResourceNotFoundException", "AccessDeniedException", "ValidationException", "ModelNotReadyException"):
+                    raise
+                last = e
+        raise BedrockError(f"no Bedrock model available: {last}")
 
     def interpret_scenario(self, prompt: str) -> dict:
-        r = self._c.converse(modelId=self._model, system=[{"text": WHATIF_SYSTEM}],
-                             messages=[{"role": "user", "content": [{"text": prompt}]}],
-                             toolConfig={"tools": [TOOL], "toolChoice": {"tool": {"name": "set_scenario"}}},
-                             inferenceConfig={"maxTokens": 400, "temperature": 0})
+        r = self._converse(system=[{"text": WHATIF_SYSTEM}],
+                           messages=[{"role": "user", "content": [{"text": prompt}]}],
+                           toolConfig={"tools": [TOOL], "toolChoice": {"tool": {"name": "set_scenario"}}},
+                           inferenceConfig={"maxTokens": 400, "temperature": 0})
         for block in r["output"]["message"]["content"]:
             if "toolUse" in block:
                 return block["toolUse"]["input"]
         raise BedrockError("model did not call set_scenario")
 
     def narrate(self, summary: dict) -> tuple[str, int, int]:
-        r = self._c.converse(modelId=self._model, system=[{"text": NARRATIVE_SYSTEM}],
-                             messages=[{"role": "user", "content": [{"text": json.dumps(summary, default=str)}]}],
-                             inferenceConfig={"maxTokens": 700, "temperature": 0.3})
+        r = self._converse(system=[{"text": NARRATIVE_SYSTEM}],
+                           messages=[{"role": "user", "content": [{"text": json.dumps(summary, default=str)}]}],
+                           inferenceConfig={"maxTokens": 700, "temperature": 0.3})
         usage = r.get("usage", {})
         return r["output"]["message"]["content"][0]["text"], usage.get("inputTokens", 0), usage.get("outputTokens", 0)
 

@@ -6,6 +6,10 @@ resource "aws_scheduler_schedule" "price_fetch" {
 
   flexible_time_window { mode = "OFF" }
 
+  lifecycle {
+    ignore_changes = [state] # make pause/resume toggles this outside Terraform
+  }
+
   target {
     arn      = var.fetcher_arn
     role_arn = var.role_arn

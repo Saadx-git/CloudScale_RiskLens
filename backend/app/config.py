@@ -31,6 +31,7 @@ class Settings:
     alerts_topic_arn: str
     sagemaker_endpoint: str
     bedrock_model_id: str
+    bedrock_fallback_model_id: str
     frontend_origin: str
     loadtest_key: str
     dev_auth: bool  # local only: accepts "Bearer dev:<sub>:<email>[:admin]" tokens
@@ -50,7 +51,7 @@ def get_settings() -> Settings:
         reports_bucket=e("REPORTS_BUCKET", ""), data_bucket=e("DATA_BUCKET", ""),
         jobs_queue_url=e("JOBS_QUEUE_URL", ""), alerts_topic_arn=e("ALERTS_TOPIC_ARN", ""),
         sagemaker_endpoint=e("SAGEMAKER_ENDPOINT", "risklens-forecast"),
-        bedrock_model_id=e("BEDROCK_MODEL_ID", ""), frontend_origin=e("FRONTEND_ORIGIN", "http://localhost:5173"),
+        bedrock_model_id=e("BEDROCK_MODEL_ID", ""), bedrock_fallback_model_id=e("BEDROCK_FALLBACK_MODEL_ID", "us.amazon.nova-lite-v1:0"), frontend_origin=e("FRONTEND_ORIGIN", "http://localhost:5173"),
         loadtest_key=_secret("LOADTEST_KEY", "LOADTEST_KEY_PARAM"),
         dev_auth=e("DEV_AUTH", "0") == "1", use_fakes=e("USE_FAKES", "0") == "1",
     )

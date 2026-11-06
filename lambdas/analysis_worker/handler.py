@@ -123,10 +123,22 @@ Forecasts are uncertain ranges, not predictions to act on. Do not recommend buyi
 def bedrock_narrate(summary: dict) -> tuple[str, int, int]:
     import boto3
 
-    r = boto3.client("bedrock-runtime").converse(
-        modelId=os.environ["BEDROCK_MODEL_ID"], system=[{"text": NARRATIVE_SYSTEM}],
-        messages=[{"role": "user", "content": [{"text": db.jdump(summary)}]}],
-        inferenceConfig={"maxTokens": 700, "temperature": 0.3})
+    client = boto3.client("bedrock-runtime")
+    models = [m for m in (os.environ.get("BEDROCK_MODEL_ID"), os.environ.get("BEDROCK_FALLBACK_MODEL_ID", "us.amazon.nova-lite-v1:0")) if m]
+    r, last = None, None
+    for model in models:  # primary first; fall back if the account cannot use it
+        try:
+            r = client.converse(modelId=model, system=[{"text": NARRATIVE_SYSTEM}],
+                                messages=[{"role": "user", "content": [{"text": db.jdump(summary)}]}],
+                                inferenceConfig={"maxTokens": 700, "temperature": 0.3})
+            break
+        except Exception as e:  # noqa: BLE001
+            code = getattr(e, "response", {}).get("Error", {}).get("Code", "")
+            if code not in ("ResourceNotFoundException", "AccessDeniedException", "ValidationException", "ModelNotReadyException"):
+                raise
+            last = e
+    if r is None:
+        raise RuntimeError(f"no Bedrock model available: {last}")
     u = r.get("usage", {})
     return r["output"]["message"]["content"][0]["text"], u.get("inputTokens", 0), u.get("outputTokens", 0)
 
