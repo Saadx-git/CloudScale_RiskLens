@@ -13,6 +13,7 @@ import pytest_asyncio
 from app.db import get_engine
 from app.main import app
 from app.services import risk as risk_svc
+from helpers import auth
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
@@ -61,10 +62,6 @@ async def database():
 async def client():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
         yield c
-
-
-def auth(sub="user1", admin=False):
-    return {"Authorization": f"Bearer dev:{sub}:{sub}@example.com" + (":admin" if admin else "")}
 
 
 @pytest.fixture

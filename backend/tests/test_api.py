@@ -1,7 +1,7 @@
 import time
 
 from app.services import queue, storage
-from conftest import auth
+from helpers import auth
 
 
 async def make_portfolio(client, h, holdings=None):
