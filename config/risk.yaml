@@ -1,0 +1,10 @@
+lookback_days: 252
+hist_var_days: 504
+hist_var_min_days: 250
+risk_free_annual: 0.11        # assumption: roughly the SBP policy rate; edit as needed
+mc_paths: 10000
+mc_horizon_days: 21
+regime_vol_multiplier: {calm: 1.0, volatile: 1.25, stressed: 1.6}
+regime_window: 20
+rate_equity_sens_pct_per_100bps: -1.5
+rate_bank_sens_pct_per_100bps: 0.5
