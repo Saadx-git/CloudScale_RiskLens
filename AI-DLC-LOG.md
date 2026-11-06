@@ -30,3 +30,9 @@ One entry per bolt (template: docs/SPEC.md section 16).
 - Construction: modules cdn (CloudFront with S3 frontend, ALB `/api/*`, signed `/reports/*`, SPA rewrite function, signing key in SSM) and monitoring (dashboard + 14 alarms); `config.json` managed by Terraform. Plan 24 add / 4 change / 0 destroy; applied after the user's approval.
 - Design changes from the spec: no custom domain yet, so the SPA and API share one CloudFront HTTPS origin (`/api/*` proxied to the ALB over HTTP) to avoid mixed-content blocking; SPA routing uses a CloudFront Function instead of 403/404 error rewriting, which would also have rewritten API errors.
 - Also: scale bounds `min_size` ignored by Terraform so `make pause`/`resume` own them; frontend deployed with `scripts/deploy_frontend.sh` after approval; site returns 200 for `/`, `/portfolios`, `/config.json`.
+
+## Integration review on real data (2026-11-07)
+- Real dataset loaded (46,322 rows, 2017 to 6 Nov 2026, 19 series; 16 corporate-action days flagged); synthetic test data wiped first (user-approved).
+- Bugs found only by running on AWS and on real data, all fixed and re-verified: pg8000/scramp version mismatch in Lambda bundles; worker segfault inside the AWS SDK for pandas layer (worker now bundles its own numpy/pandas); multi-column long-gap masking in the risk engine (pandas 3 shape rule); price-fetcher S3 HEAD needing list permission.
+- PSX refuses requests from AWS addresses; the daily fetch moved to `scripts/fetch_daily.py`, run from the user's machine (user's curl method). Bulk historical fetching was done by the user running `scripts/backfill/fetch_psx_eod.py` themselves.
+- Result: `scripts/integration_check.py` 24/24 checks passed through CloudFront; then `make pause`.

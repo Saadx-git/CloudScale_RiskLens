@@ -61,3 +61,8 @@ Last updated: 2026-11-06 (end of day 1)
 - Bedrock: Anthropic Haiku 4.5 intermittently returns 'use case details not submitted' -> user must submit the Anthropic use-case form in the Bedrock console; Nova Lite fallback works (us.amazon.nova-lite-v1:0).
 - PSX market-watch returned 403 to the scraper (open question 2). Do not try header tricks (classifier blocked it). User to supply the working request. KSE100 index (home page) and Frankfurter parse OK.
 - scripts/integration_check.py runs 25+ end-to-end checks through CloudFront. docs/architecture.png, REPORT-DRAFT.md, DEMO-SCRIPT.md written.
+
+## Checkpoint 2026-11-07 03:30 (end of day)
+- REAL DATA LIVE; 24/24 end-to-end checks pass on AWS. Everything PAUSED (only ALB bills). Synthetic data wiped.
+- Next session: user runs scripts/fetch_daily.py after market close; ML (local XGBoost -> SageMaker serverless) when user says go; DNS when domain known; load test + DLQ drill + crash-day; screenshots/report/video.
+- Pages: progress https://claude.ai/artifact/MownrpqX1egzABQG2UT7uK ; architecture guide https://claude.ai/artifact/McCED7aBrfuswdASPy2yKE (docs/ARCHITECTURE.html, built by scripts/build_architecture_guide.py).

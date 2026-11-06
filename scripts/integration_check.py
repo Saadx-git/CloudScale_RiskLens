@@ -45,7 +45,7 @@ def call(path, t=None, method="GET", body=None, raw=False, headers=None, timeout
 
 
 def check(name, ok, detail=""):
-    results.append(ok)
+    results.append(bool(ok))
     print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail else ""), flush=True)
 
 

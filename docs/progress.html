@@ -52,7 +52,7 @@
 </main>
 <script type="application/json" id="data">
 {
-  "updated": "2026-11-07T03:16+05:00",
+  "updated": "2026-11-07T03:30+05:00",
   "tests": {
     "total": 47,
     "breakdown": "13 engine + 11 API + 23 Lambda"
@@ -235,9 +235,9 @@
     {
       "n": 6,
       "name": "Compute",
-      "pct": 95,
+      "pct": 100,
       "status": "done",
-      "note": "Auto Scaling group applied: 2 healthy targets, /healthz 200 via ALB, a terminated instance was replaced healthy in 138 s. Now paused to save cost.",
+      "note": "Servers healthy, real-data risk calls verified through CloudFront.",
       "modules": [
         {
           "name": "release build + upload",
@@ -274,29 +274,24 @@
     {
       "n": 7,
       "name": "Messaging, jobs, alerts",
-      "pct": 90,
-      "status": "wip",
-      "note": "Worker segfault FIXED (bundled numpy/pandas). Real-data test found a gap-masking bug in the risk engine; fix is deploying now.",
+      "pct": 95,
+      "status": "done",
+      "note": "All job types verified on real data on AWS: nightly + alert email, Monte Carlo, stress-all, PDF report with signed download. DLQ drill still to do.",
       "modules": [
         {
           "name": "csv_ingest",
           "status": "done",
-          "note": "verified on real data"
-        },
-        {
-          "name": "analysis_worker crash",
-          "status": "done",
-          "note": "fixed: own numpy/pandas"
-        },
-        {
-          "name": "gap-masking fix",
-          "status": "wip",
-          "note": "deploying (rolling update)"
-        },
-        {
-          "name": "messaging + alarm emails",
-          "status": "done",
           "note": ""
+        },
+        {
+          "name": "analysis_worker (all job types)",
+          "status": "done",
+          "note": "verified on AWS with real data"
+        },
+        {
+          "name": "alerts via SNS",
+          "status": "done",
+          "note": "nightly fired a real alert"
         },
         {
           "name": "DLQ drill",
@@ -332,9 +327,9 @@
     {
       "n": 9,
       "name": "Bedrock",
-      "pct": 70,
-      "status": "wip",
-      "note": "What-if parser, narrative and PDF report job written and tested (fake model locally). Signed report URLs done. Live Bedrock call from the deployed app still to run.",
+      "pct": 90,
+      "status": "done",
+      "note": "What-if, narrative and PDF report verified live on AWS; prompt-injection attempt correctly refused (422).",
       "modules": [
         {
           "name": "what-if + narrative",
@@ -503,7 +498,7 @@
       "Real dataset loaded"
     ],
     "costing": [
-      "RUNNING NOW: 2 app servers, RDS, NAT instance, ALB (about $0.10/hour). I pause them when the rollout and test finish."
+      "PAUSED for the night: app servers 0, RDS and NAT stopped, schedule disabled. Only the ALB (about $0.03/hour) bills."
     ],
     "pending": [
       "ml and dns modules"
@@ -511,6 +506,7 @@
   },
   "report": {
     "done": [
+      "End-to-end test on real data: 24/24 checks passed on AWS (sign-in, CSV import, risk dashboard, VaR backtest, stress, Bedrock what-if + narrative, Monte Carlo, stress-all, PDF report + signed link, alert email, public market API)",
       "Real PSX data live: 46,322 rows, 2017 to 6 Nov 2026, 19 series; synthetic data wiped",
       "Worker crash fixed (bundled numpy/pandas instead of the AWS layer)",
       "Daily fetch script for your laptop (scripts/fetch_daily.py) using your curl method",
@@ -534,7 +530,6 @@
       "Browser walk-through on real data after the rollout"
     ],
     "left": [
-      "Finish the gap-fix rollout (running now) and re-run the 22-check end-to-end test on real data (11/22 passed before the fix; all failures were this one bug)",
       "Load test, DLQ drill, crash-day alert test",
       "Final report PDF and video (yours), tag v1.0"
     ]
