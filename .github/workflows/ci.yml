@@ -1,0 +1,10 @@
+name: ci
+on: [pull_request, push]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive infra
+      # ruff, pytest and npm build are added as those components land
