@@ -1,0 +1,11 @@
+output "vpc_id" { value = aws_vpc.main.id }
+output "public_subnet_ids" { value = aws_subnet.public[*].id }
+output "app_subnet_ids" { value = aws_subnet.app[*].id }
+output "db_subnet_ids" { value = aws_subnet.db[*].id }
+output "sg_alb_id" { value = aws_security_group.alb.id }
+output "sg_app_id" { value = aws_security_group.app.id }
+output "sg_lambda_id" { value = aws_security_group.lambda.id }
+output "sg_db_id" { value = aws_security_group.db.id }
+output "sg_nat_id" { value = aws_security_group.nat.id }
+output "nat_instance_id" { value = aws_instance.nat.id }
+output "rt_db_id" { value = aws_route_table.db.id }
