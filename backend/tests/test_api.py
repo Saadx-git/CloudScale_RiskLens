@@ -120,3 +120,23 @@ async def test_whatif_and_narrative(client, h1):
     assert n1.status_code == 200 and n1.json()["cached"] is False and "Summary" in n1.json()["narrative"]
     n2 = await client.post(f"/api/v1/portfolios/{pid}/narrative", headers=h1)
     assert n2.json()["cached"] is True
+
+
+def test_cloudfront_signed_url_verifies():
+    import base64
+    from urllib.parse import parse_qs, urlparse
+
+    from app.services.storage import cloudfront_sign
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.TraditionalOpenSSL,
+                            serialization.NoEncryption()).decode()
+    url = cloudfront_sign("https://d111.cloudfront.net/reports/u/j.pdf", pem, "KABC", 1893456000)
+    q = parse_qs(urlparse(url).query)
+    assert q["Key-Pair-Id"] == ["KABC"] and q["Expires"] == ["1893456000"]
+    sig = base64.b64decode(q["Signature"][0].replace("-", "+").replace("_", "=").replace("~", "/"))
+    policy = ('{"Statement":[{"Resource":"https://d111.cloudfront.net/reports/u/j.pdf","Condition":'
+              '{"DateLessThan":{"AWS:EpochTime":1893456000}}}]}').encode()
+    key.public_key().verify(sig, policy, padding.PKCS1v15(), hashes.SHA1())  # raises if invalid

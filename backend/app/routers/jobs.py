@@ -36,5 +36,5 @@ async def get_job(job_id: str, user: CurrentUser = Depends(current_user), sessio
         raise api_error(404, "not_found", "Job not found")
     out = dict(row)
     if out["type"] == "report" and out["status"] == "done" and out["s3_key"]:
-        out["download_url"] = storage.get_storage().presign_get(get_settings().reports_bucket, out["s3_key"], 900)
+        out["download_url"] = storage.get_storage().report_url(get_settings().reports_bucket, out["s3_key"], 900)
     return out

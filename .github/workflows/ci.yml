@@ -1,10 +1,33 @@
 name: ci
 on: [pull_request, push]
 jobs:
-  checks:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: risklens, POSTGRES_PASSWORD: localdev, POSTGRES_DB: risklens }
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U risklens" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r backend/requirements-dev.txt pg8000 beautifulsoup4 reportlab
+      - run: |
+          for db in risklens_test risklens_lambda; do PGPASSWORD=localdev psql -h localhost -p 5433 -U risklens -d risklens -c "CREATE DATABASE $db"; done
+      - run: ruff check .
+      - run: pytest -q
+  terraform:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
       - run: terraform fmt -check -recursive infra
-      # ruff, pytest and npm build are added as those components land
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: cd frontend && npm ci && npm run build

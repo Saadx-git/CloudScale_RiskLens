@@ -12,7 +12,7 @@ LAMBDAS = {  # name -> (source dir, extra pip packages, include risk_engine)
     "price-fetcher": ("price_fetcher", ["beautifulsoup4==4.12.3"], False),
     "prices-ingest": ("prices_ingest", ["pg8000==1.31.2"], False),
     "csv-ingest": ("csv_ingest", ["pg8000==1.31.2"], False),
-    "analysis-worker": ("analysis_worker", ["pg8000==1.31.2"], True),  # numpy/pandas come from the AWS layer
+    "analysis-worker": ("analysis_worker", ["pg8000==1.31.2", "reportlab==4.2.5"], True),  # numpy/pandas come from the AWS layer
     "market-api": ("market_api", ["pg8000==1.31.2"], False),
 }
 

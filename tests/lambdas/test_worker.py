@@ -47,10 +47,24 @@ def test_stress_all_covers_every_preset(loaded):
 def test_poison_and_unsupported_jobs_fail_loudly(loaded):
     with pytest.raises(ValueError):
         process_job(loaded, {"job_id": "00000000-0000-0000-0000-000000000000"}, lambda *a: "m", RiskConfig())
-    job = make_job(loaded, "report")
+    job = make_job(loaded, "csv_import")
     with pytest.raises(NotImplementedError):
         process_job(loaded, {"job_id": job}, lambda *a: "m", RiskConfig())
     assert db.rows(loaded, "SELECT status FROM jobs WHERE id = :j", j=job)[0]["status"] == "failed"
+
+
+def test_report_job_builds_pdf_and_notifies(loaded):
+    stored, notes = {}, []
+    loaded.run("INSERT INTO scenarios (name, shocks, source) VALUES ('p', CAST('{\"kse100_pct\": -5}' AS jsonb), 'preset')")
+    process_job(loaded, {"job_id": make_job(loaded, "stress_all")}, lambda *a: "m", RiskConfig())
+    job = make_job(loaded, "report")
+    res = process_job(loaded, {"job_id": job}, lambda s, m, u: notes.append(u) or "m", RiskConfig(),
+                      put_object=lambda k, b: stored.update({k: b}), narrate=lambda s: ("Summary\nAll numbers from JSON.", 10, 20))
+    key = res["s3_key"]
+    assert key == f"reports/{loaded.uid}/{job}.pdf" and stored[key][:5] == b"%PDF-" and len(stored[key]) > 3000
+    assert notes == [str(loaded.uid)]
+    assert db.rows(loaded, "SELECT s3_key FROM jobs WHERE id = :j", j=job)[0]["s3_key"] == key
+    assert loaded.run("SELECT count(*) FROM ai_reports")[0][0] == 1
 
 
 def test_market_summary(loaded):

@@ -113,7 +113,60 @@ def run_stress_all(conn, job: dict, cfg) -> dict:
     return {"scenarios": results}
 
 
-def process_job(conn, msg: dict, publish, cfg) -> dict:
+NARRATIVE_SYSTEM = """You are a portfolio risk analyst writing for a retail investor in Pakistan.
+Use ONLY the numbers in the provided JSON. Never invent figures. Format money as PKR with thousands separators.
+Write 180-250 words in four short sections with these headings:
+Summary; Where the risk comes from; Scenarios and forecasts; What to watch.
+Forecasts are uncertain ranges, not predictions to act on. Do not recommend buying or selling any security."""
+
+
+def bedrock_narrate(summary: dict) -> tuple[str, int, int]:
+    import boto3
+
+    r = boto3.client("bedrock-runtime").converse(
+        modelId=os.environ["BEDROCK_MODEL_ID"], system=[{"text": NARRATIVE_SYSTEM}],
+        messages=[{"role": "user", "content": [{"text": db.jdump(summary)}]}],
+        inferenceConfig={"maxTokens": 700, "temperature": 0.3})
+    u = r.get("usage", {})
+    return r["output"]["message"]["content"][0]["text"], u.get("inputTokens", 0), u.get("outputTokens", 0)
+
+
+def run_report(conn, job: dict, cfg, put_object, narrate, publish) -> dict:
+    from shared.report_pdf import build_pdf
+
+    px, suspect, meta = prices.load_matrix(conn)
+    holdings = prices.load_holdings(conn, job["portfolio_id"])
+    risk = compute_risk(holdings, px, px.index[-1], cfg, meta, suspect)
+    save_snapshot(conn, job["portfolio_id"], risk)
+    snap = db.rows(conn, "SELECT id, mc_var95_21d, mc_var99_21d FROM risk_snapshots WHERE portfolio_id = :p AND as_of = :d",
+                   p=job["portfolio_id"], d=pd.Timestamp(risk["as_of"]).date())[0]
+    stress_rows = db.rows(conn, """SELECT sc.name, sr.pnl, sr.pnl_pct FROM stress_results sr
+        JOIN scenarios sc ON sc.id = sr.scenario_id WHERE sr.portfolio_id = :p ORDER BY sr.run_at DESC LIMIT 5""", p=job["portfolio_id"])
+    mc = {"var95": float(snap["mc_var95_21d"]), "var99": float(snap["mc_var99_21d"])} if snap["mc_var95_21d"] is not None else None
+    cached = db.rows(conn, "SELECT narrative FROM ai_reports WHERE snapshot_id = :s ORDER BY id DESC LIMIT 1", s=snap["id"])
+    if cached:
+        narrative = cached[0]["narrative"]
+    else:
+        rc = sorted(risk["risk_contribution"].items(), key=lambda kv: -kv[1]["risk_share"])[:5]
+        summary = {"market_value": risk["allocation"]["market_value"], "ann_vol": risk["ann_vol"], "sharpe": risk["sharpe"],
+                   "beta_kse100": risk["beta_kse100"], "max_drawdown": risk["max_drawdown"], **risk["var"],
+                   "regime": (risk.get("regime") or {}).get("regime"), "mc": mc,
+                   "top_risk_contributors": [{"ticker": t, **v} for t, v in rc], "sector_weights": risk["allocation"]["sector"],
+                   "recent_stress_results": stress_rows}
+        narrative, tin, tout = narrate(summary)
+        conn.run("INSERT INTO ai_reports (snapshot_id, model_id, narrative, input_tokens, output_tokens) VALUES (:s, 'bedrock', :n, :i, :o)",
+                 s=snap["id"], n=narrative, i=tin, o=tout)
+    name = db.rows(conn, "SELECT name FROM portfolios WHERE id = :p", p=job["portfolio_id"])[0]["name"]
+    pdf = build_pdf(name, risk, stress_rows, narrative, mc)
+    key = f"reports/{job['user_id']}/{job['id']}.pdf"
+    put_object(key, pdf)
+    conn.run("UPDATE jobs SET s3_key = :k WHERE id = :j", k=key, j=job["id"])
+    publish("RiskLens report ready", f"Your risk report for {name} is ready. Open the Report page in RiskLens to download it.",
+            str(job["user_id"]))
+    return {"s3_key": key, "bytes": len(pdf)}
+
+
+def process_job(conn, msg: dict, publish, cfg, put_object=None, narrate=None) -> dict:
     job_id = msg.get("job_id")
     if not job_id:  # e.g. `make nightly`: create the system job row on the fly
         job_id = str(db.rows(conn, "INSERT INTO jobs (type, params) VALUES ('nightly', CAST(:p AS jsonb)) RETURNING id",
@@ -130,6 +183,13 @@ def process_job(conn, msg: dict, publish, cfg) -> dict:
             result = run_montecarlo(conn, job, cfg)
         elif job["type"] == "stress_all":
             result = run_stress_all(conn, job, cfg)
+        elif job["type"] == "report":
+            def _put(key, body):
+                import boto3
+
+                boto3.client("s3").put_object(Bucket=os.environ["REPORTS_BUCKET"], Key=key, Body=body, ContentType="application/pdf")
+
+            result = run_report(conn, job, cfg, put_object or _put, narrate or bedrock_narrate, publish)
         else:
             raise NotImplementedError(f"job type {job['type']} is not available yet")
     except Exception as e:

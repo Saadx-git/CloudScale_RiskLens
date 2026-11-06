@@ -161,7 +161,7 @@ resource "aws_autoscaling_group" "app" {
   }
 
   lifecycle {
-    ignore_changes = [desired_capacity] # the scaling policy and make pause/resume own this value
+    ignore_changes = [desired_capacity, min_size] # the scaling policy and make pause/resume own these values
   }
 }
 

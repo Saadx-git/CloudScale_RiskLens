@@ -54,6 +54,12 @@ resource "aws_ssm_parameter" "signer_id" {
   value = aws_cloudfront_public_key.signer.id
 }
 
+resource "aws_ssm_parameter" "domain" {
+  name  = "/risklens/cf/domain"
+  type  = "String"
+  value = aws_cloudfront_distribution.main.domain_name
+}
+
 resource "aws_cloudfront_distribution" "main" {
   enabled             = true
   default_root_object = "index.html"
