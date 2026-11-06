@@ -2,8 +2,20 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from risk_engine import (Ctx, RiskConfig, asset_betas, compute_risk, historical_var, kupiec_lr,
-                         monte_carlo_var, regime, risk_contribution, stress, var_backtest, volatility)
+from risk_engine import (
+    Ctx,
+    RiskConfig,
+    asset_betas,
+    compute_risk,
+    historical_var,
+    kupiec_lr,
+    monte_carlo_var,
+    regime,
+    risk_contribution,
+    stress,
+    var_backtest,
+    volatility,
+)
 from risk_engine.core import asset_shock_pct
 
 

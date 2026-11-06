@@ -7,6 +7,10 @@
 - AWS region us-east-1. AWS CLI profile: risklens. Terraform root: infra/envs/dev. Modules: infra/modules/<name>.
 - Deadline: Sunday 8 Nov 2026 12:00 PKT. Total AWS spend under $50.
 
+## Memory map (save tokens)
+- Start every session by reading `vault/00-Index.md` and `vault/Status.md` (Obsidian vault, plain markdown). Read `docs/SPEC.md` only by section via `vault/Spec-Map.md`.
+- At the end of every step update `vault/Status.md` (and Decisions/Gotchas when relevant).
+
 ## Hard rules
 - NEVER run terraform destroy, terraform import, terraform state rm. `terraform apply` and any AWS CLI command that creates, modifies or deletes resources run ONLY after the user explicitly approves that specific action in-session (show a plan summary first). Read-only describe/list/get commands, fmt, validate and plan are fine.
 - NEVER write secrets, access keys, passwords, or account IDs into tracked files. Use SSM Parameter Store, random_password, and *.tfvars (gitignored) with a committed *.tfvars.example.

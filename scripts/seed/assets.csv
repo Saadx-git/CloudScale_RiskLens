@@ -1,0 +1,20 @@
+ticker,name,asset_class,sector,psx_sector_code
+HBL,Habib Bank Ltd,equity,Banks,0807
+MCB,MCB Bank Ltd,equity,Banks,0807
+MEBL,Meezan Bank Ltd,equity,Banks,0807
+OGDC,Oil & Gas Development Co,equity,Oil & Gas Exploration,0820
+PPL,Pakistan Petroleum Ltd,equity,Oil & Gas Exploration,0820
+PSO,Pakistan State Oil,equity,Oil & Gas Marketing,0821
+FFC,Fauji Fertilizer Co,equity,Fertilizer,0809
+EFERT,Engro Fertilizers,equity,Fertilizer,0809
+LUCK,Lucky Cement,equity,Cement,0804
+DGKC,D.G. Khan Cement,equity,Cement,0804
+HUBC,Hub Power Co,equity,Power,0824
+SYS,Systems Ltd,equity,Technology,0828
+INDU,Indus Motor Co,equity,Automobile,0801
+SEARL,The Searle Co,equity,Pharmaceuticals,0823
+ENGROH,Engro Holdings,equity,Holding / Conglomerate,0813
+KSE100,KSE-100 Index,index,Index,
+GOLD,Gold (PKR per ounce),commodity,Gold,
+USDPKR,US Dollar in PKR,fx,Currency,
+TBILL,Cash / T-bill proxy,cash,Cash,

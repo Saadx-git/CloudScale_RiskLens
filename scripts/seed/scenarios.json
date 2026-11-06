@@ -1,0 +1,7 @@
+[
+  {"name": "PKR crash", "shocks": {"kse100_pct": 0, "usdpkr_pct": 25, "gold_pct": 0, "rate_bps": 0}},
+  {"name": "Equity crash", "shocks": {"kse100_pct": -15, "usdpkr_pct": 0, "gold_pct": 0, "rate_bps": 0}},
+  {"name": "Rate hike", "shocks": {"kse100_pct": 0, "usdpkr_pct": 0, "gold_pct": 0, "rate_bps": 300}},
+  {"name": "Gold rally", "shocks": {"kse100_pct": 0, "usdpkr_pct": 0, "gold_pct": 10, "rate_bps": 0}},
+  {"name": "Combined 2022-style shock", "shocks": {"kse100_pct": -20, "usdpkr_pct": 30, "gold_pct": 0, "rate_bps": 500}}
+]

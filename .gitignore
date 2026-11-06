@@ -17,3 +17,7 @@ ml/data/
 data/
 .DS_Store
 infra/envs/*/backend.hcl
+
+# Obsidian
+vault/.obsidian/workspace*.json
+vault/.obsidian/cache
