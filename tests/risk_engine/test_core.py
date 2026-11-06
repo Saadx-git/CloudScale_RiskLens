@@ -145,3 +145,17 @@ def test_suspect_days_are_excluded():
     with_flag = volatility(Ctx({"A": 1}, px, px.index[-1], cfg, suspect=sus))
     without = volatility(Ctx({"A": 1}, px, px.index[-1], cfg))
     assert with_flag < without / 2
+
+
+def test_returns_across_a_long_data_gap_are_ignored():
+    rng = np.random.default_rng(9)
+    r = rng.normal(0, 0.01, 400)
+    px = prices_from_returns({"A": r})
+    idx = px.index.to_list()
+    shifted = px.copy()
+    shifted.index = [d if i < 200 else d + pd.Timedelta(days=400) for i, d in enumerate(idx)]  # a 400-day hole after row 199
+    shifted.iloc[200:] *= 3.0  # and a huge level change across it
+    cfg = RiskConfig(lookback_days=399)
+    v_gap = volatility(Ctx({"A": 1}, shifted, shifted.index[-1], cfg))
+    v_ref = volatility(Ctx({"A": 1}, px, px.index[-1], cfg))
+    assert v_gap == pytest.approx(v_ref, rel=0.05)  # without the mask the 3x jump would dominate

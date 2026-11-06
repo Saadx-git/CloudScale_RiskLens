@@ -11,6 +11,7 @@ from .config import RiskConfig
 TRADING_DAYS = 252
 KSE = "KSE100"
 CHI2_95_DF1 = 3.841458820694124
+MAX_GAP_DAYS = 10  # a return spanning a longer hole in the data (missing weeks) is not a daily return
 
 
 def _upto(df: pd.DataFrame, as_of) -> pd.DataFrame:
@@ -21,6 +22,9 @@ def log_returns(prices: pd.DataFrame, as_of, suspect: pd.DataFrame | None = None
     """Daily log returns up to as_of. Gaps are forward-filled; suspect days are set to NaN."""
     p = _upto(prices, as_of).ffill()
     r = np.log(p).diff().iloc[1:]
+    gap = (p.index.to_series().diff().dt.days > MAX_GAP_DAYS).iloc[1:].to_numpy()
+    if gap.any():
+        r = r.mask(gap[:, None])
     if suspect is not None:
         s = _upto(suspect, as_of).reindex(index=r.index, columns=r.columns).fillna(False).astype(bool)
         r = r.mask(s)
