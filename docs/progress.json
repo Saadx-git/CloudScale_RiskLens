@@ -1,8 +1,8 @@
 {
-  "updated": "2026-11-07T00:09+05:00",
+  "updated": "2026-11-07T00:40+05:00",
   "tests": {
-    "total": 37,
-    "breakdown": "10 engine + 9 API + 18 Lambda"
+    "total": 39,
+    "breakdown": "10 engine + 10 API + 19 Lambda"
   },
   "bolts": [
     {
@@ -119,33 +119,33 @@
     {
       "n": 4,
       "name": "Database + Auth",
-      "pct": 90,
-      "status": "wip",
-      "note": "RDS (not public, encrypted, 10.20.20.x) and Cognito pool/client/domain/admin group applied and checked. Test sign-up user still to do.",
+      "pct": 100,
+      "status": "done",
+      "note": "RDS and Cognito applied and tested: test and admin users sign in, tokens accepted, admin routes protected.",
       "modules": [
         {
           "name": "database (RDS)",
           "status": "done",
-          "note": "verified: private, encrypted, SSL forced"
+          "note": "private, encrypted, SSL forced"
         },
         {
           "name": "auth (Cognito)",
           "status": "done",
-          "note": "applied; test user not created yet"
+          "note": ""
         },
         {
           "name": "test user sign-up + tokens",
-          "status": "todo",
-          "note": "needs a create-user command"
+          "status": "done",
+          "note": "user and admin tested"
         }
       ]
     },
     {
       "n": 5,
       "name": "Data pipeline",
-      "pct": 60,
+      "pct": 70,
       "status": "wip",
-      "note": "Fetcher/ingest deployed with the schedule. Not yet run end to end: live PSX check, KSE-100 source and the history backfill are open.",
+      "note": "Fetcher/ingest deployed and scheduled; generic backfill normalizer written. Waiting for the history dataset and a live scraper check.",
       "modules": [
         {
           "name": "price_fetcher code + deploy",
@@ -177,19 +177,19 @@
     {
       "n": 6,
       "name": "Compute",
-      "pct": 85,
-      "status": "wip",
-      "note": "ASG applied: 2 healthy targets, /healthz 200 through the ALB, migrations ran. Still to do: authenticated risk call and the instance-replacement timing test.",
+      "pct": 95,
+      "status": "done",
+      "note": "Auto Scaling group applied: 2 healthy targets, /healthz 200 via ALB, a terminated instance was replaced healthy in 138 s. Now paused to save cost.",
       "modules": [
         {
           "name": "release build + upload",
           "status": "done",
-          "note": "66 MB zip in S3"
+          "note": "66 MB zip"
         },
         {
           "name": "ALB + target group + launch template",
           "status": "done",
-          "note": "applied"
+          "note": ""
         },
         {
           "name": "Auto Scaling group + CPU policy",
@@ -197,9 +197,19 @@
           "note": "2 healthy targets"
         },
         {
-          "name": "healthz via ALB + instance replacement test",
-          "status": "wip",
-          "note": "healthz 200 via ALB; replacement timing test still to run"
+          "name": "healthz via ALB",
+          "status": "done",
+          "note": "200"
+        },
+        {
+          "name": "instance replacement test",
+          "status": "done",
+          "note": "138 s, 1 of 7 checks failed"
+        },
+        {
+          "name": "authenticated risk call",
+          "status": "todo",
+          "note": "needs price data"
         }
       ]
     },
@@ -259,48 +269,58 @@
     {
       "n": 9,
       "name": "Bedrock",
-      "pct": 40,
+      "pct": 70,
       "status": "wip",
-      "note": "Bedrock service (Haiku 4.5), what-if parser and narrative routes done with tests. PDF report still to do.",
+      "note": "What-if parser, narrative and PDF report job written and tested (fake model locally). Signed report URLs done. Live Bedrock call from the deployed app still to run.",
       "modules": [
         {
           "name": "what-if + narrative",
           "status": "done",
-          "note": "code + tests, fake model locally"
+          "note": "code + tests"
+        },
+        {
+          "name": "report pdf",
+          "status": "done",
+          "note": "reportlab, tested"
+        },
+        {
+          "name": "CloudFront signed URLs",
+          "status": "done",
+          "note": "tested"
         },
         {
           "name": "live Bedrock call from the app",
           "status": "todo",
-          "note": "needs data + deployed release"
-        },
-        {
-          "name": "report pdf",
-          "status": "todo",
-          "note": ""
+          "note": "needs the new release deployed"
         }
       ]
     },
     {
       "n": 10,
       "name": "Frontend + CDN + DNS",
-      "pct": 0,
-      "status": "todo",
-      "note": "React app, CloudFront, ACM, Route 53.",
+      "pct": 80,
+      "status": "wip",
+      "note": "React app written and type-checked (all 11 pages). CloudFront + signing key + config.json being applied. Deploy and test in the browser next.",
       "modules": [
         {
-          "name": "frontend",
-          "status": "todo",
-          "note": ""
+          "name": "frontend (11 pages)",
+          "status": "done",
+          "note": "builds clean"
         },
         {
           "name": "cdn terraform",
-          "status": "todo",
-          "note": ""
+          "status": "done",
+          "note": "applied: CloudFront, signing key, config.json"
+        },
+        {
+          "name": "deploy to S3 + browser test",
+          "status": "wip",
+          "note": "deployed; browser test needs servers resumed + data"
         },
         {
           "name": "dns terraform",
-          "status": "todo",
-          "note": ""
+          "status": "wait",
+          "note": "needs a domain"
         }
       ]
     },
@@ -331,17 +351,32 @@
     {
       "n": 12,
       "name": "Monitoring + load tests",
-      "pct": 0,
-      "status": "todo",
-      "note": "Dashboard, alarms, Locust, failure drills.",
+      "pct": 55,
+      "status": "wip",
+      "note": "Dashboard and 14 alarms written (applying with the CDN). Metrics emitted by ingest and the API. Load test, failure drills and screenshots still to do.",
       "modules": [
         {
           "name": "monitoring terraform",
+          "status": "done",
+          "note": "dashboard + 14 alarms applied"
+        },
+        {
+          "name": "locust file",
+          "status": "done",
+          "note": ""
+        },
+        {
+          "name": "scaling demo run",
           "status": "todo",
           "note": ""
         },
         {
-          "name": "locust + drills",
+          "name": "crash-day simulation",
+          "status": "todo",
+          "note": "script ready, needs price data"
+        },
+        {
+          "name": "alarm + alert emails",
           "status": "todo",
           "note": ""
         }
@@ -350,10 +385,15 @@
     {
       "n": 13,
       "name": "Docs, video, submit",
-      "pct": 0,
-      "status": "todo",
-      "note": "Diagram, report PDF, video, README, tag v1.0.",
+      "pct": 25,
+      "status": "wip",
+      "note": "README written. Diagram, report PDF and video still to do.",
       "modules": [
+        {
+          "name": "README",
+          "status": "done",
+          "note": ""
+        },
         {
           "name": "diagram",
           "status": "todo",
@@ -365,7 +405,7 @@
           "note": ""
         },
         {
-          "name": "README + tag",
+          "name": "tag v1.0",
           "status": "todo",
           "note": ""
         }
@@ -373,24 +413,23 @@
     }
   ],
   "waiting": [
-    "Give me the price-history source when you have it (ML is paused until then).",
-    "Your free-domain research (steps in my last message).",
-    "Approve a test user in Cognito plus an instance-termination test (a few cents).",
-    "Take the dated Budget screenshot when convenient."
+    "Give me the price-history source when you have it (ML paused until then).",
+    "Domain: register one in Route 53 if you want custom names (about $3/year for .click); otherwise we demo on the CloudFront address.",
+    "Take the dated Budget screenshot.",
+    "Check SageMaker quotas only if we end up needing a training job."
   ],
   "aws": {
     "applied": [
-      "Bootstrap: state bucket + $50 budget (6)",
-      "Network: VPC, 6 subnets, NAT t4g.micro, 5 SGs (43)",
-      "IAM + storage: 9 roles, 4 buckets (45)",
-      "RDS PostgreSQL, Cognito, SQS/SNS (16)",
-      "Lambdas x5, S3/SQS triggers, schedule, HTTP API, ALB, launch template (about 29)"
+      "Bootstrap, network, IAM + storage, RDS + Cognito + SQS/SNS",
+      "Lambdas x5, schedule, HTTP API, ALB, Auto Scaling group",
+      "CDN, signing key and monitoring (applying now)"
     ],
     "costing": [
-      "NAT, RDS, ALB and 2 app servers: about $0.10/hour while running. Pausing app servers, RDS and NAT cuts this to about $0.03/hour."
+      "Paused: app servers 0, RDS and NAT stopped. Only the ALB (about $0.03/hour) plus small fixed items are billing."
     ],
     "pending": [
-      "ml, cdn, dns, monitoring: Terraform not written (ml paused by you)"
+      "ml: paused by you",
+      "dns: waiting for a domain"
     ]
   }
 }

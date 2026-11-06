@@ -47,3 +47,10 @@ Last updated: 2026-11-06 (end of day 1)
 - Running cost: NAT + RDS + ALB ~ $0.06/h. `make pause/resume` NOT implemented yet (needs scripts/pause.sh).
 - OPEN ASKS: price-history dataset source; SageMaker quota check; DNS subdomain; cut P3 scope?; pause costly resources while away?
 - TODO code: ml (build_dataset/train/evaluate + module), bedrock service + whatif/narrative/report PDF, forecast routes, cdn/dns/monitoring modules, frontend, pause/resume scripts, locustfile, simulate_day, README/report.
+
+## Checkpoint 2026-11-07 (after CDN)
+- APPLIED too: cdn + monitoring (24 add). Site: https://d32ly73nf0mk2u.cloudfront.net (deployed via scripts/deploy_frontend.sh). PAUSED: ASG 0, RDS+NAT stopped, schedule disabled (scripts/pause.sh; resume.sh restores, RDS needs ~5 min).
+- Written, not yet deployed to AWS: report job (analysis-worker zip needs rebuild with reportlab: `make build-lambdas`) and signed-URL code in backend (needs `make release-backend` + new release_key + upload). cdn module also writes SSM /risklens/cf/domain (needs one more apply: it was added after the plan).
+- Cognito CLI hangs on this machine; use boto3 for cognito-idp calls.
+- User decisions: ML paused until dataset chosen (local XGBoost training then SageMaker endpoint is the plan); keep P3 features; free-domain research / Route 53 registration is the user's step; pause costly resources when idle.
+- NEXT (when user is ready): resume, deploy new release + lambdas, browser E2E, load test (needs servers), then pause. Dataset needed for any real risk numbers.
