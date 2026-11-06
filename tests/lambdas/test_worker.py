@@ -1,0 +1,60 @@
+import pytest
+from analysis_worker.handler import process_job
+from market_api.handler import build_summary
+from shared import db
+
+from risk_engine import RiskConfig
+
+
+def make_job(conn, type_, params=None):
+    return str(db.rows(conn, "INSERT INTO jobs (user_id, portfolio_id, type, params) VALUES (:u, :p, :t, CAST(:pa AS jsonb)) RETURNING id",
+                       u=conn.uid, p=conn.pid, t=type_, pa=db.jdump(params or {}))[0]["id"])
+
+
+def test_nightly_writes_regime_snapshot_and_alerts_once(loaded):
+    published = []
+    pub = lambda s, m, u: published.append((s, u)) or "msg-1"  # noqa: E731
+    loaded.run("INSERT INTO alert_limits (portfolio_id, metric, threshold) VALUES (:p, 'var95_1d_pct', 0.0001)", p=loaded.pid)
+    job = make_job(loaded, "nightly")
+    res = process_job(loaded, {"job_id": job}, pub, RiskConfig())
+    assert res["snapshots"] == 1 and res["alerts"] == 1 and len(published) == 1
+    assert published[0][1] == str(loaded.uid)
+    assert loaded.run("SELECT count(*) FROM regime_history")[0][0] == 1
+    assert loaded.run("SELECT count(*) FROM risk_snapshots")[0][0] == 1
+    assert db.rows(loaded, "SELECT status FROM jobs WHERE id = :j", j=job)[0]["status"] == "done"
+    res2 = process_job(loaded, {"job_id": make_job(loaded, "nightly")}, pub, RiskConfig())
+    assert res2["alerts"] == 0 and len(published) == 1  # 24 h de-duplication
+
+
+def test_nightly_without_job_row_creates_one(loaded):
+    process_job(loaded, {"type": "nightly"}, lambda *a: "m", RiskConfig())
+    assert loaded.run("SELECT count(*) FROM jobs WHERE type = 'nightly' AND status = 'done'")[0][0] == 1
+
+
+def test_montecarlo_job_fills_snapshot(loaded):
+    res = process_job(loaded, {"job_id": make_job(loaded, "montecarlo")}, lambda *a: "m", RiskConfig(mc_paths=2000))
+    assert len(res["histogram"]["counts"]) == 50
+    assert loaded.run("SELECT mc_var95_21d FROM risk_snapshots")[0][0] is not None
+
+
+def test_stress_all_covers_every_preset(loaded):
+    loaded.run("INSERT INTO scenarios (name, shocks, source) VALUES ('p', CAST('{\"kse100_pct\": -5}' AS jsonb), 'preset')")
+    res = process_job(loaded, {"job_id": make_job(loaded, "stress_all")}, lambda *a: "m", RiskConfig())
+    assert len(res["scenarios"]) == 1
+    assert loaded.run("SELECT count(*) FROM stress_results")[0][0] == 1
+
+
+def test_poison_and_unsupported_jobs_fail_loudly(loaded):
+    with pytest.raises(ValueError):
+        process_job(loaded, {"job_id": "00000000-0000-0000-0000-000000000000"}, lambda *a: "m", RiskConfig())
+    job = make_job(loaded, "report")
+    with pytest.raises(NotImplementedError):
+        process_job(loaded, {"job_id": job}, lambda *a: "m", RiskConfig())
+    assert db.rows(loaded, "SELECT status FROM jobs WHERE id = :j", j=job)[0]["status"] == "failed"
+
+
+def test_market_summary(loaded):
+    s = build_summary(loaded)
+    assert s["as_of"] == "2026-11-05" and s["kse100"]["close"] > 0
+    assert len(s["top_movers"]["up"]) == 5 and len(s["top_movers"]["down"]) == 5
+    assert s["top_movers"]["up"][0]["change_pct"] >= s["top_movers"]["down"][0]["change_pct"]

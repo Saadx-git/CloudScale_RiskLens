@@ -6,3 +6,5 @@
 - pandas 3: use `pd.concat(..., sort=False)`.
 - Cognito access token has no email claim.
 - Security groups with circular refs: use standalone `aws_vpc_security_group_*_rule` resources.
+- pg8000 native: cast params explicitly (`CAST(:d AS date) - 10`), else date arithmetic is typed integer.
+- pytest: two `conftest.py` files clash in default import mode; use `--import-mode=importlib` (set) and shared helpers via pythonpath (`tests/`, `backend/tests`).

@@ -25,3 +25,10 @@ Last updated: 2026-11-06 (end of day 1)
 ## Update 2026-11-06 (later)
 - Backend tests written: 8 API tests + 10 engine tests = 18 green (test DB `risklens_test` in the same podman PG). Bolt 3 acceptance met locally (risk < 1 s, presets per-asset P&L, Kupiec test).
 - Progress page: `docs/progress.html` (edit the BOLTS array to update).
+
+## Update (Lambdas done locally)
+- All 5 Lambda handlers written + 36 tests green (risk engine 10, backend 8, lambdas 18). DBs in podman PG: risklens, risklens_test (backend), risklens_lambda (lambdas).
+- analysis_worker: nightly (regime + snapshots + alerts; forecast step TODO in bolt 8), montecarlo, stress_all done; `report` raises NotImplemented until bolt 9.
+- KSE100 level scraping (`fetch_kse100` regex) is UNVERIFIED against live PSX (open question 5); gold/USDPKR via Frankfurter response shape also unverified. Check live in bolt 5.
+- Alert units: var95_1d_pct in percent of value; max_drawdown breach when drawdown <= -|threshold|; hhi and single_asset_weight as fractions.
+- NEXT: Terraform modules (iam, storage, database, auth, messaging, compute, lambdas, scheduler, api_gateway, ml, cdn, dns, monitoring), then ML, Bedrock, frontend.
