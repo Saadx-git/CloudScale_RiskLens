@@ -49,7 +49,7 @@
 </main>
 <script type="application/json" id="data">
 {
-  "updated": "2026-11-06T23:24+05:00",
+  "updated": "2026-11-06T23:33+05:00",
   "tests": {
     "total": 36,
     "breakdown": "10 engine + 8 API + 18 Lambda"
@@ -122,8 +122,8 @@
       "n": 2,
       "name": "Storage + IAM",
       "pct": 100,
-      "status": "wait",
-      "note": "Code written and planned (45 resources); awaiting apply approval.",
+      "status": "done",
+      "note": "Applied (45 resources) and verified: 4 buckets, 9 roles, no wildcard actions.",
       "modules": [
         {
           "name": "iam",
@@ -134,11 +134,6 @@
           "name": "storage",
           "status": "done",
           "note": "4 buckets applied and verified"
-        },
-        {
-          "name": "apply",
-          "status": "todo",
-          "note": "needs approval"
         }
       ]
     },
@@ -169,19 +164,19 @@
     {
       "n": 4,
       "name": "Database + Auth",
-      "pct": 0,
+      "pct": 50,
       "status": "todo",
       "note": "Terraform not written yet.",
       "modules": [
         {
           "name": "database (RDS)",
-          "status": "todo",
-          "note": ""
+          "status": "wait",
+          "note": "applying"
         },
         {
           "name": "auth (Cognito)",
-          "status": "todo",
-          "note": ""
+          "status": "wait",
+          "note": "written, apply in progress"
         }
       ]
     },
@@ -257,8 +252,8 @@
         },
         {
           "name": "messaging terraform",
-          "status": "todo",
-          "note": ""
+          "status": "wait",
+          "note": "written, apply in progress"
         },
         {
           "name": "lambdas terraform",
@@ -400,7 +395,6 @@
   "waiting": [
     "Enable Bedrock model access (Haiku-class + Nova Lite) and confirm the model ID.",
     "Check SageMaker quotas: ml.m5.large for training and serverless endpoints.",
-    "Approve apply of Bolt 2 (iam + storage, 45 resources).",
     "Source the 5-year price history (15 stocks, KSE-100, gold, USD/PKR) for the backfill.",
     "Create the private GitHub repo and invite the instructor.",
     "Check that your free DNS provider allows NS records for the subdomain.",
@@ -409,14 +403,15 @@
   "aws": {
     "applied": [
       "Bootstrap: state bucket + $50 budget (6 resources)",
-      "Network: VPC, 6 subnets, NAT t4g.micro, 5 SGs, S3 endpoint (43 resources)"
+      "Network: VPC, 6 subnets, NAT t4g.micro, 5 SGs, S3 endpoint (43 resources)",
+      "Storage + IAM: 4 buckets, 9 roles, instance profile (45 resources)"
     ],
     "costing": [
       "NAT instance + public IPv4, about $0.014/hour"
     ],
     "pending": [
-      "iam + storage planned (45 resources), awaiting approval",
-      "database, auth, messaging, compute, lambdas, scheduler, ml, api_gateway, cdn, dns, monitoring: Terraform not written"
+      "database (RDS), auth (Cognito), messaging (SQS/SNS): apply running (16 resources)",
+      "compute, lambdas, scheduler, ml, api_gateway, cdn, dns, monitoring: Terraform not written"
     ]
   }
 }

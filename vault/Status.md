@@ -36,3 +36,6 @@ Last updated: 2026-11-06 (end of day 1)
 - NAT is t4g.micro: account allows only Free-Tier instance types (t3.micro, t3.small, t4g.micro, t4g.small, c7i-flex.large, m7i-flex.large, t8i.micro/small). ALWAYS use `terraform plan -target=module.<x>` when other wired modules are unfinished.
 - Bolt 2 iam + storage APPLIED + verified (45 resources). Progress page: `python3 scripts/update_progress.py set <bolt> <module> <status> [pct] [note]` (written by a sub-agent; reads docs/progress.json).
 - Progress page `docs/progress.html` must be updated (BOLTS array) after every module.
+
+## Progress page (published)
+- Artifact URL: https://claude.ai/artifact/MownrpqX1egzABQG2UT7uK (private). After each module: `python3 scripts/update_progress.py ...`, then `python3 scripts/build_artifact.py <scratchpad>/progress.html` and re-publish that same file path with the Artifact tool. Free Tier: Lambda account limit is 10 concurrent (no reserved concurrency); pandas layer arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python312-Arm64:29.
