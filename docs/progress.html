@@ -52,10 +52,10 @@
 </main>
 <script type="application/json" id="data">
 {
-  "updated": "2026-11-07T02:33+05:00",
+  "updated": "2026-11-07T03:16+05:00",
   "tests": {
-    "total": 46,
-    "breakdown": "12 engine + 11 API + 23 Lambda"
+    "total": 47,
+    "breakdown": "13 engine + 11 API + 23 Lambda"
   },
   "bolts": [
     {
@@ -150,7 +150,7 @@
       "name": "Risk engine + backend (local)",
       "pct": 100,
       "status": "done",
-      "note": "Engine, API and tests done locally; forecast/what-if routes come with bolts 8-9.",
+      "note": "Engine + API tested; real data exposed one multi-column gap bug (fixed, 47 tests).",
       "modules": [
         {
           "name": "risk_engine",
@@ -196,49 +196,39 @@
     {
       "n": 5,
       "name": "Data pipeline",
-      "pct": 80,
+      "pct": 90,
       "status": "wip",
-      "note": "Scraper deployed with your token flow (tested on your real page). Dataset + KSE-100 + gold + FX normalized and ready to load. Waiting on: fixing the worker crash, wiping synthetic data, then loading and a live run.",
+      "note": "REAL DATA LIVE: 46,322 rows (2017 to 6 Nov 2026, 19 series), 0 rejected, 16 corporate-action days flagged. Daily feed: scripts/fetch_daily.py from your laptop (PSX refuses AWS).",
       "modules": [
         {
-          "name": "price_fetcher (your curl flow)",
+          "name": "history 2017 to 6 Nov 2026",
           "status": "done",
-          "note": "15/15 stocks parsed; deployed"
+          "note": "loaded via S3 -> ingest"
         },
         {
-          "name": "prices_ingest",
+          "name": "KSE-100 + gold + USD/PKR",
           "status": "done",
           "note": ""
         },
         {
-          "name": "scheduler 18:00 PKT Mon-Fri",
+          "name": "synthetic test data",
           "status": "done",
-          "note": "paused with make pause"
+          "note": "wiped"
         },
         {
-          "name": "history dataset 2017-Oct 2025",
-          "status": "ready",
-          "note": "normalized in data/real; load after the worker fix"
-        },
-        {
-          "name": "KSE-100 history",
-          "status": "ready",
-          "note": "merged to Oct 2025; later rows held back"
-        },
-        {
-          "name": "gold + USD/PKR history",
+          "name": "daily fetch script (laptop)",
           "status": "done",
-          "note": "from Frankfurter"
+          "note": "scripts/fetch_daily.py, not run yet"
         },
         {
-          "name": "live scraper run",
-          "status": "ready",
-          "note": "after data load"
-        },
-        {
-          "name": "gap 27 Oct 2025 - 6 Nov 2026",
+          "name": "price-fetcher Lambda",
           "status": "wait",
-          "note": "stock prices needed from you"
+          "note": "PSX refuses AWS IPs; schedule off"
+        },
+        {
+          "name": "first daily run with fetch_daily.py",
+          "status": "ready",
+          "note": "you run it after market close"
         }
       ]
     },
@@ -284,29 +274,29 @@
     {
       "n": 7,
       "name": "Messaging, jobs, alerts",
-      "pct": 85,
+      "pct": 90,
       "status": "wip",
-      "note": "Queue, topics, csv-ingest and worker deployed. The worker crashes (pandas layer segfault); fix is the first item after the break.",
+      "note": "Worker segfault FIXED (bundled numpy/pandas). Real-data test found a gap-masking bug in the risk engine; fix is deploying now.",
       "modules": [
         {
           "name": "csv_ingest",
           "status": "done",
-          "note": "verified end to end"
+          "note": "verified on real data"
         },
         {
-          "name": "analysis_worker code",
+          "name": "analysis_worker crash",
           "status": "done",
-          "note": "tested locally"
+          "note": "fixed: own numpy/pandas"
         },
         {
-          "name": "analysis_worker on AWS",
+          "name": "gap-masking fix",
           "status": "wip",
-          "note": "segfault in the AWS pandas layer: switching approach"
+          "note": "deploying (rolling update)"
         },
         {
-          "name": "messaging",
+          "name": "messaging + alarm emails",
           "status": "done",
-          "note": "alarm email path verified"
+          "note": ""
         },
         {
           "name": "DLQ drill",
@@ -458,9 +448,9 @@
     {
       "n": 13,
       "name": "Docs, video, submit",
-      "pct": 45,
+      "pct": 55,
       "status": "wip",
-      "note": "README, architecture diagram, report draft, demo script written. Screenshots, final report and video need you.",
+      "note": "README, architecture diagram, ARCHITECTURE guide (14 sections), report draft, demo script done. Screenshots, final report and video need you.",
       "modules": [
         {
           "name": "README",
@@ -468,24 +458,24 @@
           "note": ""
         },
         {
-          "name": "architecture diagram",
+          "name": "architecture guide",
           "status": "done",
-          "note": "docs/architecture.png"
+          "note": "docs/ARCHITECTURE.html"
         },
         {
-          "name": "report draft",
+          "name": "diagram",
           "status": "done",
-          "note": "docs/REPORT-DRAFT.md"
+          "note": ""
         },
         {
-          "name": "demo script",
+          "name": "report draft + demo script",
           "status": "done",
-          "note": "docs/DEMO-SCRIPT.md"
+          "note": ""
         },
         {
           "name": "screenshots + report PDF",
           "status": "wait",
-          "note": "you, from the console"
+          "note": "you"
         },
         {
           "name": "video",
@@ -509,46 +499,44 @@
   ],
   "aws": {
     "applied": [
-      "All infrastructure through monitoring (about 150 resources)"
+      "All infrastructure through monitoring (about 150 resources)",
+      "Real dataset loaded"
     ],
     "costing": [
-      "PAUSED for the break: app servers 0, RDS and NAT stopped, schedule disabled. Only the ALB (about $0.03/hour) and small fixed items bill."
+      "RUNNING NOW: 2 app servers, RDS, NAT instance, ALB (about $0.10/hour). I pause them when the rollout and test finish."
     ],
     "pending": [
-      "Worker runtime fix, then redeploy",
       "ml and dns modules"
     ]
   },
   "report": {
     "done": [
+      "Real PSX data live: 46,322 rows, 2017 to 6 Nov 2026, 19 series; synthetic data wiped",
+      "Worker crash fixed (bundled numpy/pandas instead of the AWS layer)",
+      "Daily fetch script for your laptop (scripts/fetch_daily.py) using your curl method",
+      "Architecture guide published (14 sections, 5 diagrams)",
       "Infrastructure applied and checked: network, IAM + S3, RDS, Cognito, SQS/SNS, ALB + Auto Scaling, 5 Lambdas, schedule, API Gateway, CloudFront, 14 alarms + dashboard",
       "Risk engine, backend API, report PDF job, Bedrock what-if + narrative (Nova Lite fallback), 11-page frontend",
       "46 automated tests, CI green, code on GitHub",
-      "Your Market Watch method built into the scraper and tested on your real page",
-      "Your dataset normalized: 15 stocks + KSE-100 + gold + USD/PKR, 2017 to Oct 2025",
       "Alarm email path proven with a real alarm; instance-replacement test (138 s)",
       "Diagram, report draft, demo script, pause/resume scripts"
     ],
     "attention": [
-      "Stock prices for 27 Oct 2025 to 6 Nov 2026 (the data request I sent)",
+      "Run scripts/fetch_daily.py after market close each trading day (PSX refuses AWS)",
       "Submit the Anthropic use-case form in the Bedrock console",
-      "Dated AWS Budget screenshot and the other console screenshots for the report",
-      "Domain: pick/register one when ready, then tell me the name",
-      "Decision: the app currently shows synthetic test data until I load the real set"
+      "Dated Budget screenshot and console screenshots",
+      "Domain name when you have one",
+      "Say go for ML"
     ],
     "ready": [
-      "Load the real dataset + KSE-100 into the live database (after wiping the synthetic data)",
-      "First live scraper run with your curl flow",
-      "ML: local XGBoost training, evaluation, SageMaker serverless endpoint, forecast + backtest pages (say go)",
-      "DNS: Route 53 zone, certificate, custom names (needs a domain name)",
-      "Browser walk-through of every page on real data"
+      "ML: local XGBoost training, evaluation, SageMaker serverless endpoint, forecast + backtest pages",
+      "DNS (needs a domain)",
+      "Browser walk-through on real data after the rollout"
     ],
     "left": [
-      "Fix the worker crash (AWS pandas layer segfault): bundle our own pandas/numpy or another layer, then re-test nightly, Monte Carlo, report",
-      "Re-run the full 25-check integration test on real data",
-      "Load test (Locust) and scaling screenshots, DLQ drill, crash-day alert test",
-      "Final report PDF and demo video (yours to record)",
-      "Tag v1.0, make pause after recording, teardown steps"
+      "Finish the gap-fix rollout (running now) and re-run the 22-check end-to-end test on real data (11/22 passed before the fix; all failures were this one bug)",
+      "Load test, DLQ drill, crash-day alert test",
+      "Final report PDF and video (yours), tag v1.0"
     ]
   }
 }
