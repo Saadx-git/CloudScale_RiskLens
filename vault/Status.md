@@ -34,5 +34,5 @@ Last updated: 2026-11-06 (end of day 1)
 
 ## Update (network applied)
 - NAT is t4g.micro: account allows only Free-Tier instance types (t3.micro, t3.small, t4g.micro, t4g.small, c7i-flex.large, m7i-flex.large, t8i.micro/small). ALWAYS use `terraform plan -target=module.<x>` when other wired modules are unfinished.
-- iam + storage modules written + wired in envs/dev/main.tf; NOT yet planned/applied (an interrupted command). Next: plan, ask apply approval.
+- Bolt 2 iam + storage APPLIED + verified (45 resources). Progress page: `python3 scripts/update_progress.py set <bolt> <module> <status> [pct] [note]` (written by a sub-agent; reads docs/progress.json).
 - Progress page `docs/progress.html` must be updated (BOLTS array) after every module.

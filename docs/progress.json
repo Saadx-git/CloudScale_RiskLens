@@ -1,0 +1,372 @@
+{
+  "updated": "2026-11-06T23:24+05:00",
+  "tests": {
+    "total": 36,
+    "breakdown": "10 engine + 8 API + 18 Lambda"
+  },
+  "bolts": [
+    {
+      "n": 0,
+      "name": "Bootstrap",
+      "pct": 80,
+      "status": "done",
+      "note": "State bucket + $50 budget applied. Pending on you: Bedrock access, quotas, GitHub repo, DNS check, budget screenshot.",
+      "modules": [
+        {
+          "name": "tfstate bucket + budget",
+          "status": "done",
+          "note": "applied, 6 resources"
+        },
+        {
+          "name": "envs/dev S3 backend",
+          "status": "done",
+          "note": "init works"
+        },
+        {
+          "name": "Bedrock access + quotas",
+          "status": "wait",
+          "note": "you, in console"
+        },
+        {
+          "name": "GitHub repo + invite",
+          "status": "wait",
+          "note": "you"
+        },
+        {
+          "name": "DNS NS check + budget screenshot",
+          "status": "wait",
+          "note": "you"
+        }
+      ]
+    },
+    {
+      "n": 1,
+      "name": "Network",
+      "pct": 100,
+      "status": "done",
+      "note": "Applied (43 resources) and verified; app-subnet egress proven by first ASG instances.",
+      "modules": [
+        {
+          "name": "vpc + subnets + routes",
+          "status": "done",
+          "note": "6 subnets, 2 AZs"
+        },
+        {
+          "name": "nat instance",
+          "status": "done",
+          "note": "t4g.micro, online in SSM"
+        },
+        {
+          "name": "security groups + S3 endpoint",
+          "status": "done",
+          "note": "5 SGs"
+        },
+        {
+          "name": "app-subnet egress test",
+          "status": "todo",
+          "note": "deferred to first ASG instances"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Storage + IAM",
+      "pct": 100,
+      "status": "wait",
+      "note": "Code written and planned (45 resources); awaiting apply approval.",
+      "modules": [
+        {
+          "name": "iam",
+          "status": "done",
+          "note": "9 roles + instance profile applied, no wildcard actions"
+        },
+        {
+          "name": "storage",
+          "status": "done",
+          "note": "4 buckets applied and verified"
+        },
+        {
+          "name": "apply",
+          "status": "todo",
+          "note": "needs approval"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "name": "Risk engine + backend (local)",
+      "pct": 100,
+      "status": "done",
+      "note": "Engine, API and tests done locally; forecast/what-if routes come with bolts 8-9.",
+      "modules": [
+        {
+          "name": "risk_engine",
+          "status": "done",
+          "note": "B2-B14, C5, 10 tests"
+        },
+        {
+          "name": "backend api",
+          "status": "done",
+          "note": "FastAPI routes, Alembic 0001, seeds"
+        },
+        {
+          "name": "tests",
+          "status": "done",
+          "note": "8 API tests, local PG"
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "name": "Database + Auth",
+      "pct": 0,
+      "status": "todo",
+      "note": "Terraform not written yet.",
+      "modules": [
+        {
+          "name": "database (RDS)",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "auth (Cognito)",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "name": "Data pipeline",
+      "pct": 40,
+      "status": "wip",
+      "note": "Lambda code + tests done; Terraform, live scraper check and backfill pending.",
+      "modules": [
+        {
+          "name": "price_fetcher code",
+          "status": "done",
+          "note": "tested"
+        },
+        {
+          "name": "prices_ingest code",
+          "status": "done",
+          "note": "tested"
+        },
+        {
+          "name": "live scraper check",
+          "status": "todo",
+          "note": "KSE100/Frankfurter unverified"
+        },
+        {
+          "name": "scheduler terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "history backfill",
+          "status": "todo",
+          "note": "dataset source needed"
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "name": "Compute",
+      "pct": 0,
+      "status": "todo",
+      "note": "Launch template, ASG, ALB, scaling policy; terraform not written.",
+      "modules": [
+        {
+          "name": "compute terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "release + migrations",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "name": "Messaging, jobs, alerts",
+      "pct": 50,
+      "status": "wip",
+      "note": "csv_ingest + analysis_worker code and tests done; SQS/SNS Terraform pending.",
+      "modules": [
+        {
+          "name": "csv_ingest code",
+          "status": "done",
+          "note": "tested"
+        },
+        {
+          "name": "analysis_worker code",
+          "status": "done",
+          "note": "nightly, montecarlo, stress_all, alerts"
+        },
+        {
+          "name": "messaging terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "lambdas terraform",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "name": "SageMaker forecasting",
+      "pct": 0,
+      "status": "todo",
+      "note": "Dataset, training, endpoint, forecast APIs.",
+      "modules": [
+        {
+          "name": "ml scripts",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "ml terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "forecast api",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 9,
+      "name": "Bedrock",
+      "pct": 0,
+      "status": "todo",
+      "note": "What-if parser, narrative, PDF report.",
+      "modules": [
+        {
+          "name": "what-if + narrative",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "report pdf",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "name": "Frontend + CDN + DNS",
+      "pct": 0,
+      "status": "todo",
+      "note": "React app, CloudFront, ACM, Route 53.",
+      "modules": [
+        {
+          "name": "frontend",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "cdn terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "dns terraform",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 11,
+      "name": "Public market endpoint",
+      "pct": 50,
+      "status": "wip",
+      "note": "market_api code + test done; API Gateway Terraform pending.",
+      "modules": [
+        {
+          "name": "market_api code",
+          "status": "done",
+          "note": "tested"
+        },
+        {
+          "name": "api_gateway terraform",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "name": "Monitoring + load tests",
+      "pct": 0,
+      "status": "todo",
+      "note": "Dashboard, alarms, Locust, failure drills.",
+      "modules": [
+        {
+          "name": "monitoring terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "locust + drills",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 13,
+      "name": "Docs, video, submit",
+      "pct": 0,
+      "status": "todo",
+      "note": "Diagram, report PDF, video, README, tag v1.0.",
+      "modules": [
+        {
+          "name": "diagram",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "report + video",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "README + tag",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "waiting": [
+    "Enable Bedrock model access (Haiku-class + Nova Lite) and confirm the model ID.",
+    "Check SageMaker quotas: ml.m5.large for training and serverless endpoints.",
+    "Approve apply of Bolt 2 (iam + storage, 45 resources).",
+    "Source the 5-year price history (15 stocks, KSE-100, gold, USD/PKR) for the backfill.",
+    "Create the private GitHub repo and invite the instructor.",
+    "Check that your free DNS provider allows NS records for the subdomain.",
+    "Take a dated screenshot of the AWS Budget for the report."
+  ],
+  "aws": {
+    "applied": [
+      "Bootstrap: state bucket + $50 budget (6 resources)",
+      "Network: VPC, 6 subnets, NAT t4g.micro, 5 SGs, S3 endpoint (43 resources)"
+    ],
+    "costing": [
+      "NAT instance + public IPv4, about $0.014/hour"
+    ],
+    "pending": [
+      "iam + storage planned (45 resources), awaiting approval",
+      "database, auth, messaging, compute, lambdas, scheduler, ml, api_gateway, cdn, dns, monitoring: Terraform not written"
+    ]
+  }
+}

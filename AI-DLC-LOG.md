@@ -15,3 +15,8 @@ One entry per bolt (template: docs/SPEC.md section 16).
 - Changes from AI proposal: first apply failed on `t4g.nano` ("not eligible for Free Tier" on this account); switched the NAT to `t4g.micro` (cheapest allowed arm64), re-planned (2 add) and applied. Also applied with `-target=module.network` so unfinished modules were not included.
 - Operations: 6 subnets in 2 AZs; `rt-db` local route only; only `sg-alb` has a 0.0.0.0/0 ingress; `sg-db` no egress; NAT running (source/dest check off, IMDSv2 required) and Online in SSM. Throwaway-instance test in app-a deferred: the first ASG instances prove app-subnet egress.
 - Notes for next bolt: this account only permits Free-Tier instance types (t3.micro, t4g.micro/small, t3.small, c7i-flex.large ...). RDS db.t4g.micro still to be confirmed.
+
+## Bolt 2: Storage + IAM (2026-11-06)
+- Construction: `modules/iam` (9 roles, explicit actions/ARNs, ARNs built from deterministic names so IAM precedes resources) and `modules/storage` (4 buckets). Targeted plan 45 add / 0 change / 0 destroy; applied by Claude after the user's explicit approval.
+- Design notes: frontend/reports bucket policies (OAC + TLS-only) are deferred to the cdn module because a bucket has one policy; Bedrock statement is omitted until `bedrock_resource_arns` is set.
+- Operations: versioning on uploads/reports/data; lifecycle rules present (uploads expire 7 d, reports tiering, data raw->IA); BPA on all 4; scan of all `risklens-*` role policies found no wildcard actions and no AdministratorAccess.

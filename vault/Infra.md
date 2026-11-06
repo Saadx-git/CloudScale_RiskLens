@@ -8,7 +8,7 @@ Apply order: network -> iam -> storage -> database -> auth -> messaging -> compu
 |---|---|---|
 | bootstrap | yes | YES (6 resources) |
 | network | yes (43 resources) | YES, verified |
-| iam, storage | written, wired | no (next) |
+| iam, storage | yes | YES, verified (45) |
 | others | empty (.gitkeep) | no |
 
 Network outputs: vpc_id, public/app/db_subnet_ids, sg_{alb,app,lambda,db,nat}_id, nat_instance_id, rt_db_id.

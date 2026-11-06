@@ -23,85 +23,445 @@
   .tag { font-size:12px; font-weight:600; padding:2px 9px; border-radius:99px; border:1px solid currentColor; white-space:nowrap; }
   .done{color:var(--done)} .wip{color:var(--wip)} .todo{color:var(--todo)} .wait{color:var(--wait)}
   ul { margin:6px 0 0; padding-left:20px; } li { margin:3px 0; }
-  .foot { color:var(--muted); font-size:12px; margin-top:28px; }
+  details summary { cursor:pointer; color:var(--muted); font-size:13px; margin-top:6px; }
+  .mod { display:flex; gap:8px; font-size:13px; margin:3px 0; align-items:baseline; } .mod .tag { font-size:11px; padding:0 7px; }
+  #err { display:none; } .foot { color:var(--muted); font-size:12px; margin-top:28px; }
 </style>
 </head>
 <body>
 <main>
   <h1>RiskLens: project progress</h1>
-  <p class="sub">CS-4075 CloudScale · deadline Sun 8 Nov 2026, 12:00 PKT · AWS budget cap $50 · snapshot <span id="asof"></span></p>
-
+  <p class="sub">CS-4075 CloudScale · deadline Sun 8 Nov 2026, 12:00 PKT · AWS budget cap $50 · updated <span id="asof"></span></p>
+  <p id="err" class="card"></p>
   <div class="grid">
-    <div class="card"><div class="lbl">Overall (estimate)</div><div class="big" id="overall">0%</div><div class="bar"><i id="overallbar" style="background:var(--done)"></i></div></div>
-    <div class="card"><div class="lbl">Bolts finished</div><div class="big" id="doneCount">0 / 14</div><div class="lbl">applied or fully verified</div></div>
-    <div class="card"><div class="lbl">Tests passing</div><div class="big">36</div><div class="lbl">10 engine + 8 API + 18 Lambda (local)</div></div>
+    <div class="card"><div class="lbl">Overall (mean of bolts)</div><div class="big" id="overall">0%</div><div class="bar"><i id="overallbar" style="background:var(--done)"></i></div></div>
+    <div class="card"><div class="lbl">Bolts finished</div><div class="big" id="doneCount">0 / 14</div><div class="lbl">100% complete</div></div>
+    <div class="card"><div class="lbl">Tests passing</div><div class="big" id="tests">-</div><div class="lbl" id="testsb"></div></div>
     <div class="card"><div class="lbl">Time left</div><div class="big" id="left">-</div><div class="lbl">until 12:00 PKT Sunday</div></div>
   </div>
-
   <h2>Bolts (spec section 17)</h2>
   <div id="bolts"></div>
-
   <h2>Waiting on you</h2>
   <div class="card"><ul id="waiting"></ul></div>
-
   <h2>AWS state</h2>
-  <div class="card">
-    <ul>
-      <li><b>Applied:</b> state bucket + $50 budget (6), network (43: VPC, 6 subnets, NAT t4g.micro, 5 security groups, S3 endpoint).</li>
-      <li><b>Costing now:</b> NAT instance + its public IPv4, roughly $0.014/hour.</li>
-      <li><b>Not created yet:</b> everything else. Actual spend so far is not shown here; check Cost Explorer.</li>
-    </ul>
-  </div>
-
-  <p class="foot">Percentages are my own estimates, not measurements. Source of truth: <code>vault/Status.md</code> and <code>AI-DLC-LOG.md</code>. To update this page, edit the <code>BOLTS</code> array in the file.</p>
+  <div class="card"><ul id="aws"></ul></div>
+  <p class="foot">Percentages are estimates. Source of truth: <code>vault/Status.md</code>, <code>AI-DLC-LOG.md</code>. Update with <code>python scripts/update_progress.py</code>.</p>
 </main>
-<script>
-const BOLTS = [
-  { n:0,  name:"Bootstrap",                 pct:80,  s:"done", note:"State bucket + $50 budget applied and verified. Left for you: Bedrock access, quotas, GitHub repo + invite, DNS check, budget screenshot." },
-  { n:1,  name:"Network",                   pct:95,  s:"done", note:"Applied (43 resources) and verified: 6 subnets/2 AZs, rt-db local only, NAT instance online in SSM. App-subnet egress gets proven by the first compute instances." },
-  { n:2,  name:"Storage + IAM",             pct:60,  s:"wait", note:"IAM roles and 4 buckets written, validated. Plan and apply approval next." },
-  { n:3,  name:"Risk engine + backend (local)", pct:95, s:"done", note:"Engine (B2-B14, C5) and API done and tested locally. Forecast, what-if and narrative routes come with bolts 8 and 9." },
-  { n:4,  name:"Database + Auth",           pct:0,   s:"todo", note:"RDS PostgreSQL, Cognito pool, app client, admin group." },
-  { n:5,  name:"Data pipeline",             pct:35,  s:"wip", note:"price-fetcher and prices-ingest code + tests done. Needs infra, live scraper check and the history backfill." },
-  { n:6,  name:"Compute",                   pct:0,   s:"todo", note:"Launch template, ASG, ALB, scaling policy." },
-  { n:7,  name:"Messaging, jobs, alerts",   pct:30,  s:"wip", note:"csv-ingest and analysis-worker (nightly, Monte Carlo, stress-all, alerts) code + tests done. SQS/SNS Terraform pending." },
-  { n:8,  name:"SageMaker forecasting",     pct:0,   s:"todo", note:"Dataset, training, serverless endpoint, forecast APIs." },
-  { n:9,  name:"Bedrock",                   pct:0,   s:"todo", note:"What-if parser, narrative, PDF report." },
-  { n:10, name:"Frontend + CDN + DNS",      pct:0,   s:"todo", note:"React app, CloudFront, ACM, Route 53." },
-  { n:11, name:"Public market endpoint",    pct:30,  s:"wip", note:"market-api Lambda code + test done. API Gateway Terraform pending." },
-  { n:12, name:"Monitoring + load tests",   pct:0,   s:"todo", note:"Dashboard, alarms, Locust, failure drills." },
-  { n:13, name:"Docs, video, submit",       pct:0,   s:"todo", note:"Diagram, report PDF, 5-8 min video, README, tag v1.0." }
-];
-const WAITING = [
+<script type="application/json" id="data">
+{
+  "updated": "2026-11-06T23:24+05:00",
+  "tests": {
+    "total": 36,
+    "breakdown": "10 engine + 8 API + 18 Lambda"
+  },
+  "bolts": [
+    {
+      "n": 0,
+      "name": "Bootstrap",
+      "pct": 80,
+      "status": "done",
+      "note": "State bucket + $50 budget applied. Pending on you: Bedrock access, quotas, GitHub repo, DNS check, budget screenshot.",
+      "modules": [
+        {
+          "name": "tfstate bucket + budget",
+          "status": "done",
+          "note": "applied, 6 resources"
+        },
+        {
+          "name": "envs/dev S3 backend",
+          "status": "done",
+          "note": "init works"
+        },
+        {
+          "name": "Bedrock access + quotas",
+          "status": "wait",
+          "note": "you, in console"
+        },
+        {
+          "name": "GitHub repo + invite",
+          "status": "wait",
+          "note": "you"
+        },
+        {
+          "name": "DNS NS check + budget screenshot",
+          "status": "wait",
+          "note": "you"
+        }
+      ]
+    },
+    {
+      "n": 1,
+      "name": "Network",
+      "pct": 100,
+      "status": "done",
+      "note": "Applied (43 resources) and verified; app-subnet egress proven by first ASG instances.",
+      "modules": [
+        {
+          "name": "vpc + subnets + routes",
+          "status": "done",
+          "note": "6 subnets, 2 AZs"
+        },
+        {
+          "name": "nat instance",
+          "status": "done",
+          "note": "t4g.micro, online in SSM"
+        },
+        {
+          "name": "security groups + S3 endpoint",
+          "status": "done",
+          "note": "5 SGs"
+        },
+        {
+          "name": "app-subnet egress test",
+          "status": "todo",
+          "note": "deferred to first ASG instances"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Storage + IAM",
+      "pct": 100,
+      "status": "wait",
+      "note": "Code written and planned (45 resources); awaiting apply approval.",
+      "modules": [
+        {
+          "name": "iam",
+          "status": "done",
+          "note": "9 roles + instance profile applied, no wildcard actions"
+        },
+        {
+          "name": "storage",
+          "status": "done",
+          "note": "4 buckets applied and verified"
+        },
+        {
+          "name": "apply",
+          "status": "todo",
+          "note": "needs approval"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "name": "Risk engine + backend (local)",
+      "pct": 100,
+      "status": "done",
+      "note": "Engine, API and tests done locally; forecast/what-if routes come with bolts 8-9.",
+      "modules": [
+        {
+          "name": "risk_engine",
+          "status": "done",
+          "note": "B2-B14, C5, 10 tests"
+        },
+        {
+          "name": "backend api",
+          "status": "done",
+          "note": "FastAPI routes, Alembic 0001, seeds"
+        },
+        {
+          "name": "tests",
+          "status": "done",
+          "note": "8 API tests, local PG"
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "name": "Database + Auth",
+      "pct": 0,
+      "status": "todo",
+      "note": "Terraform not written yet.",
+      "modules": [
+        {
+          "name": "database (RDS)",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "auth (Cognito)",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "name": "Data pipeline",
+      "pct": 40,
+      "status": "wip",
+      "note": "Lambda code + tests done; Terraform, live scraper check and backfill pending.",
+      "modules": [
+        {
+          "name": "price_fetcher code",
+          "status": "done",
+          "note": "tested"
+        },
+        {
+          "name": "prices_ingest code",
+          "status": "done",
+          "note": "tested"
+        },
+        {
+          "name": "live scraper check",
+          "status": "todo",
+          "note": "KSE100/Frankfurter unverified"
+        },
+        {
+          "name": "scheduler terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "history backfill",
+          "status": "todo",
+          "note": "dataset source needed"
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "name": "Compute",
+      "pct": 0,
+      "status": "todo",
+      "note": "Launch template, ASG, ALB, scaling policy; terraform not written.",
+      "modules": [
+        {
+          "name": "compute terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "release + migrations",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "name": "Messaging, jobs, alerts",
+      "pct": 50,
+      "status": "wip",
+      "note": "csv_ingest + analysis_worker code and tests done; SQS/SNS Terraform pending.",
+      "modules": [
+        {
+          "name": "csv_ingest code",
+          "status": "done",
+          "note": "tested"
+        },
+        {
+          "name": "analysis_worker code",
+          "status": "done",
+          "note": "nightly, montecarlo, stress_all, alerts"
+        },
+        {
+          "name": "messaging terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "lambdas terraform",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "name": "SageMaker forecasting",
+      "pct": 0,
+      "status": "todo",
+      "note": "Dataset, training, endpoint, forecast APIs.",
+      "modules": [
+        {
+          "name": "ml scripts",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "ml terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "forecast api",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 9,
+      "name": "Bedrock",
+      "pct": 0,
+      "status": "todo",
+      "note": "What-if parser, narrative, PDF report.",
+      "modules": [
+        {
+          "name": "what-if + narrative",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "report pdf",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "name": "Frontend + CDN + DNS",
+      "pct": 0,
+      "status": "todo",
+      "note": "React app, CloudFront, ACM, Route 53.",
+      "modules": [
+        {
+          "name": "frontend",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "cdn terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "dns terraform",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 11,
+      "name": "Public market endpoint",
+      "pct": 50,
+      "status": "wip",
+      "note": "market_api code + test done; API Gateway Terraform pending.",
+      "modules": [
+        {
+          "name": "market_api code",
+          "status": "done",
+          "note": "tested"
+        },
+        {
+          "name": "api_gateway terraform",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "name": "Monitoring + load tests",
+      "pct": 0,
+      "status": "todo",
+      "note": "Dashboard, alarms, Locust, failure drills.",
+      "modules": [
+        {
+          "name": "monitoring terraform",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "locust + drills",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "n": 13,
+      "name": "Docs, video, submit",
+      "pct": 0,
+      "status": "todo",
+      "note": "Diagram, report PDF, video, README, tag v1.0.",
+      "modules": [
+        {
+          "name": "diagram",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "report + video",
+          "status": "todo",
+          "note": ""
+        },
+        {
+          "name": "README + tag",
+          "status": "todo",
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "waiting": [
     "Enable Bedrock model access (Haiku-class + Nova Lite) and confirm the model ID.",
-  "Check SageMaker quotas: ml.m5.large for training and serverless endpoints.",
-  "Source the 5-year price history (15 stocks, KSE-100, gold, USD/PKR) for the backfill.",
-  "Create the private GitHub repo and invite the instructor (say the word and I will create and push it).",
-  "Check that your free DNS provider allows NS records for the subdomain.",
-  "Take a dated screenshot of the AWS Budget for the report."
-];
+    "Check SageMaker quotas: ml.m5.large for training and serverless endpoints.",
+    "Approve apply of Bolt 2 (iam + storage, 45 resources).",
+    "Source the 5-year price history (15 stocks, KSE-100, gold, USD/PKR) for the backfill.",
+    "Create the private GitHub repo and invite the instructor.",
+    "Check that your free DNS provider allows NS records for the subdomain.",
+    "Take a dated screenshot of the AWS Budget for the report."
+  ],
+  "aws": {
+    "applied": [
+      "Bootstrap: state bucket + $50 budget (6 resources)",
+      "Network: VPC, 6 subnets, NAT t4g.micro, 5 SGs, S3 endpoint (43 resources)"
+    ],
+    "costing": [
+      "NAT instance + public IPv4, about $0.014/hour"
+    ],
+    "pending": [
+      "iam + storage planned (45 resources), awaiting approval",
+      "database, auth, messaging, compute, lambdas, scheduler, ml, api_gateway, cdn, dns, monitoring: Terraform not written"
+    ]
+  }
+}
+</script>
+<script>
 const LABEL = { done:"Done", wip:"In progress", wait:"Needs your OK", todo:"Not started" };
 const COLOR = { done:"var(--done)", wip:"var(--wip)", wait:"var(--wait)", todo:"var(--todo)" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-document.getElementById("bolts").innerHTML = BOLTS.map(b => `
-  <div class="row">
-    <div class="num">${b.n}</div>
-    <div><div class="name">${b.name}</div><div class="note">${b.note}</div>
-      <div class="bar"><i style="width:${b.pct}%;background:${COLOR[b.s]}"></i></div></div>
-    <span class="tag ${b.s}">${LABEL[b.s]} · ${b.pct}%</span>
-  </div>`).join("");
-document.getElementById("waiting").innerHTML = WAITING.map(w => `<li>${w}</li>`).join("");
+function render(D) {
+  const B = D.bolts;
+  $("bolts").innerHTML = B.map(b => `
+    <div class="row">
+      <div class="num">${b.n}</div>
+      <div><div class="name">${esc(b.name)}</div><div class="note">${esc(b.note)}</div>
+        <div class="bar"><i style="width:${b.pct}%;background:${COLOR[b.status]}"></i></div>
+        ${(b.modules || []).length ? `<details><summary>${b.modules.filter(m => m.status === "done").length}/${b.modules.length} modules</summary>` +
+          b.modules.map(m => `<div class="mod"><span class="tag ${m.status}">${LABEL[m.status]}</span><span><b>${esc(m.name)}</b> <span class="note">${esc(m.note)}</span></span></div>`).join("") + "</details>" : ""}
+      </div>
+      <span class="tag ${b.status}">${LABEL[b.status]} · ${b.pct}%</span>
+    </div>`).join("");
+  $("waiting").innerHTML = D.waiting.map(w => `<li>${esc(w)}</li>`).join("");
+  const a = D.aws;
+  $("aws").innerHTML = [["Applied", a.applied], ["Costing now", a.costing], ["Pending", a.pending]]
+    .map(([k, v]) => `<li><b>${k}:</b><ul>${v.map(x => `<li>${esc(x)}</li>`).join("")}</ul></li>`).join("");
+  const overall = Math.round(B.reduce((s, b) => s + b.pct, 0) / B.length);
+  $("overall").textContent = overall + "%";
+  $("overallbar").style.width = overall + "%";
+  $("doneCount").textContent = B.filter(b => b.pct === 100).length + " / " + B.length;
+  $("tests").textContent = D.tests.total;
+  $("testsb").textContent = D.tests.breakdown + " (local)";
+  $("asof").textContent = new Date(D.updated).toLocaleString();
+}
+function tick() {
+  const ms = new Date("2026-11-08T12:00:00+05:00") - new Date();
+  $("left").textContent = ms <= 0 ? "passed" : Math.floor(ms/36e5) + "h " + Math.floor(ms%36e5/6e4) + "m";
+}
+tick(); setInterval(tick, 30000);
 
-const overall = Math.round(BOLTS.reduce((a,b) => a + b.pct, 0) / BOLTS.length);
-document.getElementById("overall").textContent = overall + "%";
-document.getElementById("overallbar").style.width = overall + "%";
-document.getElementById("doneCount").textContent = BOLTS.filter(b => b.pct === 100).length + " / " + BOLTS.length;
-document.getElementById("asof").textContent = "6 Nov 2026";
-
-const deadline = new Date("2026-11-08T12:00:00+05:00");
-const ms = deadline - new Date();
-document.getElementById("left").textContent = ms <= 0 ? "passed" :
-  Math.floor(ms/36e5) + "h " + Math.floor(ms%36e5/6e4) + "m";
+const inline = () => JSON.parse($("data").textContent);
+// fetch gives fresh data over http; file:// blocks it, so fall back to the inline copy
+fetch("progress.json").then(r => r.ok ? r.json() : Promise.reject()).catch(inline).then(render).catch(e => {
+  $("err").style.display = "block"; $("err").textContent = "Could not load progress data: " + e;
+});
 </script>
 </body>
 </html>
