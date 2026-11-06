@@ -1,0 +1,46 @@
+#!/bin/bash
+set -euxo pipefail
+exec > >(tee -a /var/log/user-data.log) 2>&1
+
+dnf install -y python3.12 unzip amazon-cloudwatch-agent
+mkdir -p /opt/risklens /var/log/risklens
+aws s3 cp "s3://${bucket}/${release_key}" /tmp/release.zip --region ${region}
+unzip -q -o /tmp/release.zip -d /opt/risklens
+
+cat > /etc/risklens.env <<'ENVEOF'
+${env_file}
+ENVEOF
+chmod 600 /etc/risklens.env
+
+cd /opt/risklens
+set -a; . /etc/risklens.env; set +a
+export PYTHONPATH=/opt/risklens:/opt/risklens/vendor
+# Alembic takes a Postgres advisory lock, so only one instance migrates at a time
+python3.12 -m alembic -c alembic.ini upgrade head
+python3.12 scripts/seed/seed.py || true
+
+cat > /etc/systemd/system/risklens.service <<'UNIT'
+[Unit]
+Description=RiskLens API
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/risklens
+EnvironmentFile=/etc/risklens.env
+Environment=PYTHONPATH=/opt/risklens:/opt/risklens/vendor
+ExecStart=/usr/bin/python3.12 -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+Restart=always
+StandardOutput=append:/var/log/risklens/app.log
+StandardError=append:/var/log/risklens/app.log
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWEOF'
+{"logs":{"logs_collected":{"files":{"collect_list":[{"file_path":"/var/log/risklens/app.log","log_group_name":"/risklens/backend","log_stream_name":"{instance_id}"}]}}}}
+CWEOF
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+
+systemctl daemon-reload
+systemctl enable --now risklens
