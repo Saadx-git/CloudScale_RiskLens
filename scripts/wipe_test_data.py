@@ -4,9 +4,8 @@ Deletes all price data and derived tables, plus portfolios/jobs/scenarios belong
 Real users' portfolios are left alone."""
 import asyncio
 
-from sqlalchemy import text
-
 from app.db import get_engine
+from sqlalchemy import text
 
 DERIVED = ("alert_events", "ai_reports", "stress_results", "risk_snapshots", "regime_history", "forecasts", "model_evals",
            "ingest_runs", "prices")
