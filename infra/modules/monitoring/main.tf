@@ -1,6 +1,6 @@
 locals {
-  r       = var.region
-  actions = [var.ops_topic_arn]
+  r        = var.region
+  actions  = [var.ops_topic_arn]
   fn_names = values(var.lambda_names)
 
   # One CloudWatch dashboard widget: (title, metric rows, stat); rows are [namespace, metric, dim name, dim value, ...]
@@ -30,7 +30,11 @@ resource "aws_cloudwatch_dashboard" "main" {
   dashboard_name = "RiskLens"
   dashboard_body = jsonencode({
     widgets = [for i, w in local.rows : {
-      type = "metric", x = (i % 3) * 8, y = floor(i / 3) * 6, width = 8, height = 6
+      type       = "metric"
+      x          = (i % 3) * 8
+      y          = floor(i / 3) * 6
+      width      = 8
+      height     = 6
       properties = { title = w.t, region = local.r, metrics = w.m, stat = w.s, period = 60, view = "timeSeries" }
     }]
   })

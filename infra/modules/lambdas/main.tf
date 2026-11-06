@@ -69,11 +69,11 @@ resource "aws_lambda_function" "fn" {
 
 # ---- S3 triggers ----
 resource "aws_lambda_permission" "s3_data" {
-  statement_id   = "AllowDataBucket"
-  action         = "lambda:InvokeFunction"
-  function_name  = aws_lambda_function.fn["prices-ingest"].function_name
-  principal      = "s3.amazonaws.com"
-  source_arn     = var.data_bucket_arn
+  statement_id  = "AllowDataBucket"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.fn["prices-ingest"].function_name
+  principal     = "s3.amazonaws.com"
+  source_arn    = var.data_bucket_arn
 }
 
 resource "aws_lambda_permission" "s3_uploads" {

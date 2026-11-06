@@ -49,10 +49,10 @@
 </main>
 <script type="application/json" id="data">
 {
-  "updated": "2026-11-07T00:40+05:00",
+  "updated": "2026-11-07T02:09+05:00",
   "tests": {
-    "total": 39,
-    "breakdown": "10 engine + 10 API + 19 Lambda"
+    "total": 45,
+    "breakdown": "11 engine + 11 API + 23 Lambda"
   },
   "bolts": [
     {
@@ -193,34 +193,44 @@
     {
       "n": 5,
       "name": "Data pipeline",
-      "pct": 70,
+      "pct": 75,
       "status": "wip",
-      "note": "Fetcher/ingest deployed and scheduled; generic backfill normalizer written. Waiting for the history dataset and a live scraper check.",
+      "note": "Scraper rewritten to the portal's own token flow and tested on your real Market Watch page (15/15 stocks). Dataset normalized (2017 to Oct 2025, 15 stocks + gold + USD/PKR). Needs a deploy, the KSE-100 history and the Oct 2025 to Nov 2026 gap.",
       "modules": [
         {
-          "name": "price_fetcher code + deploy",
+          "name": "price_fetcher code + tests",
           "status": "done",
-          "note": "deployed, not yet invoked"
+          "note": "real-data fixture, token flow, market-date logic"
         },
         {
-          "name": "prices_ingest code + deploy",
+          "name": "prices_ingest deploy",
           "status": "done",
-          "note": "deployed, S3 trigger set"
+          "note": "S3 trigger verified with synthetic data"
         },
         {
           "name": "scheduler (18:00 PKT Mon-Fri)",
           "status": "done",
-          "note": "applied"
+          "note": ""
         },
         {
-          "name": "live scraper check",
+          "name": "history dataset normalized",
+          "status": "done",
+          "note": "data/real, 9 yearly files"
+        },
+        {
+          "name": "deploy new fetcher + live run",
           "status": "todo",
-          "note": "KSE100/Frankfurter unverified"
+          "note": "after integration check"
         },
         {
-          "name": "history backfill",
+          "name": "KSE-100 history",
           "status": "wait",
-          "note": "you: dataset source needed"
+          "note": "no source in the dataset"
+        },
+        {
+          "name": "gap Oct 2025 to Nov 2026",
+          "status": "wait",
+          "note": "needs a source"
         }
       ]
     },
@@ -463,10 +473,11 @@
     }
   ],
   "waiting": [
-    "Give me the price-history source when you have it (ML paused until then).",
-    "Domain: register one in Route 53 if you want custom names (about $3/year for .click); otherwise we demo on the CloudFront address.",
-    "Take the dated Budget screenshot.",
-    "Check SageMaker quotas only if we end up needing a training job."
+    "KSE-100 index history (not in your dataset): provide a file, or allow me to read it from the portal's index data with the same token method.",
+    "The dataset ends 24 Oct 2025: how to fill 27 Oct 2025 to 6 Nov 2026 (a file from you, or the portal's per-symbol history endpoint).",
+    "Submit the Anthropic use-case form in the Bedrock console (Haiku 4.5 intermittently refuses; Nova Lite fallback works).",
+    "Confirm the SNS email subscriptions in your inbox (ops alarms).",
+    "Optional: domain; Budget screenshot."
   ],
   "aws": {
     "applied": [
