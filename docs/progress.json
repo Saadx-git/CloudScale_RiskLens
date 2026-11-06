@@ -1,44 +1,44 @@
 {
-  "updated": "2026-11-07T02:09+05:00",
+  "updated": "2026-11-07T02:33+05:00",
   "tests": {
-    "total": 45,
-    "breakdown": "11 engine + 11 API + 23 Lambda"
+    "total": 46,
+    "breakdown": "12 engine + 11 API + 23 Lambda"
   },
   "bolts": [
     {
       "n": 0,
       "name": "Bootstrap",
-      "pct": 90,
+      "pct": 95,
       "status": "wip",
-      "note": "Bootstrap applied. Bedrock verified (Claude Haiku 4.5 + Nova Lite answer). GitHub repo connected and pushed. Open for you: SageMaker quota, DNS check, budget screenshot.",
+      "note": "Bootstrap, GitHub and Bedrock done. Open: Anthropic use-case form (Haiku 4.5 intermittently refuses; Nova Lite fallback works), dated Budget screenshot.",
       "modules": [
         {
           "name": "tfstate bucket + budget",
           "status": "done",
-          "note": "applied, 6 resources"
+          "note": ""
         },
         {
           "name": "envs/dev S3 backend",
           "status": "done",
-          "note": "init works"
-        },
-        {
-          "name": "Bedrock access",
-          "status": "done",
-          "note": "Haiku 4.5 and Nova Lite tested"
+          "note": ""
         },
         {
           "name": "GitHub repo",
           "status": "done",
-          "note": "private, pushed"
+          "note": "pushed, CI green"
+        },
+        {
+          "name": "Bedrock access",
+          "status": "wait",
+          "note": "submit the Anthropic use-case form; Nova Lite fallback works"
         },
         {
           "name": "SageMaker quota check",
-          "status": "wait",
-          "note": "you, in console"
+          "status": "done",
+          "note": "your list was HyperPod limits; not needed for local training"
         },
         {
-          "name": "DNS NS check + budget screenshot",
+          "name": "budget screenshot",
           "status": "wait",
           "note": "you"
         }
@@ -143,44 +143,49 @@
     {
       "n": 5,
       "name": "Data pipeline",
-      "pct": 75,
+      "pct": 80,
       "status": "wip",
-      "note": "Scraper rewritten to the portal's own token flow and tested on your real Market Watch page (15/15 stocks). Dataset normalized (2017 to Oct 2025, 15 stocks + gold + USD/PKR). Needs a deploy, the KSE-100 history and the Oct 2025 to Nov 2026 gap.",
+      "note": "Scraper deployed with your token flow (tested on your real page). Dataset + KSE-100 + gold + FX normalized and ready to load. Waiting on: fixing the worker crash, wiping synthetic data, then loading and a live run.",
       "modules": [
         {
-          "name": "price_fetcher code + tests",
+          "name": "price_fetcher (your curl flow)",
           "status": "done",
-          "note": "real-data fixture, token flow, market-date logic"
+          "note": "15/15 stocks parsed; deployed"
         },
         {
-          "name": "prices_ingest deploy",
-          "status": "done",
-          "note": "S3 trigger verified with synthetic data"
-        },
-        {
-          "name": "scheduler (18:00 PKT Mon-Fri)",
+          "name": "prices_ingest",
           "status": "done",
           "note": ""
         },
         {
-          "name": "history dataset normalized",
+          "name": "scheduler 18:00 PKT Mon-Fri",
           "status": "done",
-          "note": "data/real, 9 yearly files"
+          "note": "paused with make pause"
         },
         {
-          "name": "deploy new fetcher + live run",
-          "status": "todo",
-          "note": "after integration check"
+          "name": "history dataset 2017-Oct 2025",
+          "status": "ready",
+          "note": "normalized in data/real; load after the worker fix"
         },
         {
           "name": "KSE-100 history",
-          "status": "wait",
-          "note": "no source in the dataset"
+          "status": "ready",
+          "note": "merged to Oct 2025; later rows held back"
         },
         {
-          "name": "gap Oct 2025 to Nov 2026",
+          "name": "gold + USD/PKR history",
+          "status": "done",
+          "note": "from Frankfurter"
+        },
+        {
+          "name": "live scraper run",
+          "status": "ready",
+          "note": "after data load"
+        },
+        {
+          "name": "gap 27 Oct 2025 - 6 Nov 2026",
           "status": "wait",
-          "note": "needs a source"
+          "note": "stock prices needed from you"
         }
       ]
     },
@@ -226,27 +231,32 @@
     {
       "n": 7,
       "name": "Messaging, jobs, alerts",
-      "pct": 80,
+      "pct": 85,
       "status": "wip",
-      "note": "Queue, DLQ, topics, csv-ingest, analysis-worker and the SQS trigger are deployed. Alarm email confirmation and a DLQ drill remain.",
+      "note": "Queue, topics, csv-ingest and worker deployed. The worker crashes (pandas layer segfault); fix is the first item after the break.",
       "modules": [
         {
-          "name": "csv_ingest deploy",
+          "name": "csv_ingest",
           "status": "done",
-          "note": ""
+          "note": "verified end to end"
         },
         {
-          "name": "analysis_worker deploy",
+          "name": "analysis_worker code",
           "status": "done",
-          "note": "trigger capped at 3 concurrent"
+          "note": "tested locally"
         },
         {
-          "name": "messaging (SQS/SNS)",
-          "status": "done",
-          "note": ""
+          "name": "analysis_worker on AWS",
+          "status": "wip",
+          "note": "segfault in the AWS pandas layer: switching approach"
         },
         {
-          "name": "DLQ + alert email drill",
+          "name": "messaging",
+          "status": "done",
+          "note": "alarm email path verified"
+        },
+        {
+          "name": "DLQ drill",
           "status": "todo",
           "note": ""
         }
@@ -255,22 +265,22 @@
     {
       "n": 8,
       "name": "SageMaker forecasting",
-      "pct": 0,
-      "status": "todo",
-      "note": "Dataset, training, endpoint, forecast APIs.",
+      "pct": 10,
+      "status": "ready",
+      "note": "You provided the dataset: ready to build local XGBoost training then a SageMaker serverless endpoint, once you say go (no SageMaker training job, so no quota).",
       "modules": [
         {
-          "name": "ml scripts",
-          "status": "todo",
-          "note": ""
+          "name": "local training + evaluation",
+          "status": "ready",
+          "note": "you provided the data; waiting for your go"
         },
         {
-          "name": "ml terraform",
+          "name": "SageMaker model + serverless endpoint",
           "status": "todo",
-          "note": ""
+          "note": "terraform module"
         },
         {
-          "name": "forecast api",
+          "name": "forecast + backtest APIs",
           "status": "todo",
           "note": ""
         }
@@ -308,52 +318,52 @@
     {
       "n": 10,
       "name": "Frontend + CDN + DNS",
-      "pct": 80,
+      "pct": 85,
       "status": "wip",
-      "note": "React app written and type-checked (all 11 pages). CloudFront + signing key + config.json being applied. Deploy and test in the browser next.",
+      "note": "Site live at the CloudFront address (11 pages). Needs real data to look right. DNS waits for a domain.",
       "modules": [
         {
           "name": "frontend (11 pages)",
           "status": "done",
-          "note": "builds clean"
+          "note": ""
         },
         {
           "name": "cdn terraform",
           "status": "done",
-          "note": "applied: CloudFront, signing key, config.json"
+          "note": ""
         },
         {
-          "name": "deploy to S3 + browser test",
-          "status": "wip",
-          "note": "deployed; browser test needs servers resumed + data"
+          "name": "deployed site",
+          "status": "done",
+          "note": "https://d32ly73nf0mk2u.cloudfront.net"
+        },
+        {
+          "name": "browser walk-through with real data",
+          "status": "ready",
+          "note": "after the data load"
         },
         {
           "name": "dns terraform",
-          "status": "wait",
-          "note": "needs a domain"
+          "status": "ready",
+          "note": "you will research a domain"
         }
       ]
     },
     {
       "n": 11,
       "name": "Public market endpoint",
-      "pct": 70,
-      "status": "wip",
-      "note": "market-api and the HTTP API (10 rps limit) are deployed. A curl test is still to do.",
+      "pct": 100,
+      "status": "done",
+      "note": "Public /market endpoint works (returns data once prices are loaded).",
       "modules": [
         {
-          "name": "market_api deploy",
+          "name": "market_api",
           "status": "done",
-          "note": ""
+          "note": "verified: valid JSON"
         },
         {
           "name": "api_gateway",
           "status": "done",
-          "note": "applied"
-        },
-        {
-          "name": "curl /market test",
-          "status": "todo",
           "note": ""
         }
       ]
@@ -361,9 +371,9 @@
     {
       "n": 12,
       "name": "Monitoring + load tests",
-      "pct": 55,
+      "pct": 60,
       "status": "wip",
-      "note": "Dashboard and 14 alarms written (applying with the CDN). Metrics emitted by ingest and the API. Load test, failure drills and screenshots still to do.",
+      "note": "Dashboard + 14 alarms applied and the email path verified with a real alarm. Load test, failure drills and screenshots to do.",
       "modules": [
         {
           "name": "monitoring terraform",
@@ -395,9 +405,9 @@
     {
       "n": 13,
       "name": "Docs, video, submit",
-      "pct": 25,
+      "pct": 45,
       "status": "wip",
-      "note": "README written. Diagram, report PDF and video still to do.",
+      "note": "README, architecture diagram, report draft, demo script written. Screenshots, final report and video need you.",
       "modules": [
         {
           "name": "README",
@@ -405,14 +415,29 @@
           "note": ""
         },
         {
-          "name": "diagram",
-          "status": "todo",
-          "note": ""
+          "name": "architecture diagram",
+          "status": "done",
+          "note": "docs/architecture.png"
         },
         {
-          "name": "report + video",
-          "status": "todo",
-          "note": ""
+          "name": "report draft",
+          "status": "done",
+          "note": "docs/REPORT-DRAFT.md"
+        },
+        {
+          "name": "demo script",
+          "status": "done",
+          "note": "docs/DEMO-SCRIPT.md"
+        },
+        {
+          "name": "screenshots + report PDF",
+          "status": "wait",
+          "note": "you, from the console"
+        },
+        {
+          "name": "video",
+          "status": "wait",
+          "note": "you"
         },
         {
           "name": "tag v1.0",
@@ -423,24 +448,54 @@
     }
   ],
   "waiting": [
-    "KSE-100 index history (not in your dataset): provide a file, or allow me to read it from the portal's index data with the same token method.",
-    "The dataset ends 24 Oct 2025: how to fill 27 Oct 2025 to 6 Nov 2026 (a file from you, or the portal's per-symbol history endpoint).",
-    "Submit the Anthropic use-case form in the Bedrock console (Haiku 4.5 intermittently refuses; Nova Lite fallback works).",
-    "Confirm the SNS email subscriptions in your inbox (ops alarms).",
-    "Optional: domain; Budget screenshot."
+    "The stock data for 27 Oct 2025 to 6 Nov 2026 (or tell me to use the portal's history method).",
+    "Anthropic use-case form in the Bedrock console.",
+    "A domain name when you have one.",
+    "Say go for ML, and go for the real-data load.",
+    "Budget screenshot."
   ],
   "aws": {
     "applied": [
-      "Bootstrap, network, IAM + storage, RDS + Cognito + SQS/SNS",
-      "Lambdas x5, schedule, HTTP API, ALB, Auto Scaling group",
-      "CDN, signing key and monitoring (applying now)"
+      "All infrastructure through monitoring (about 150 resources)"
     ],
     "costing": [
-      "Paused: app servers 0, RDS and NAT stopped. Only the ALB (about $0.03/hour) plus small fixed items are billing."
+      "PAUSED for the break: app servers 0, RDS and NAT stopped, schedule disabled. Only the ALB (about $0.03/hour) and small fixed items bill."
     ],
     "pending": [
-      "ml: paused by you",
-      "dns: waiting for a domain"
+      "Worker runtime fix, then redeploy",
+      "ml and dns modules"
+    ]
+  },
+  "report": {
+    "done": [
+      "Infrastructure applied and checked: network, IAM + S3, RDS, Cognito, SQS/SNS, ALB + Auto Scaling, 5 Lambdas, schedule, API Gateway, CloudFront, 14 alarms + dashboard",
+      "Risk engine, backend API, report PDF job, Bedrock what-if + narrative (Nova Lite fallback), 11-page frontend",
+      "46 automated tests, CI green, code on GitHub",
+      "Your Market Watch method built into the scraper and tested on your real page",
+      "Your dataset normalized: 15 stocks + KSE-100 + gold + USD/PKR, 2017 to Oct 2025",
+      "Alarm email path proven with a real alarm; instance-replacement test (138 s)",
+      "Diagram, report draft, demo script, pause/resume scripts"
+    ],
+    "attention": [
+      "Stock prices for 27 Oct 2025 to 6 Nov 2026 (the data request I sent)",
+      "Submit the Anthropic use-case form in the Bedrock console",
+      "Dated AWS Budget screenshot and the other console screenshots for the report",
+      "Domain: pick/register one when ready, then tell me the name",
+      "Decision: the app currently shows synthetic test data until I load the real set"
+    ],
+    "ready": [
+      "Load the real dataset + KSE-100 into the live database (after wiping the synthetic data)",
+      "First live scraper run with your curl flow",
+      "ML: local XGBoost training, evaluation, SageMaker serverless endpoint, forecast + backtest pages (say go)",
+      "DNS: Route 53 zone, certificate, custom names (needs a domain name)",
+      "Browser walk-through of every page on real data"
+    ],
+    "left": [
+      "Fix the worker crash (AWS pandas layer segfault): bundle our own pandas/numpy or another layer, then re-test nightly, Monte Carlo, report",
+      "Re-run the full 25-check integration test on real data",
+      "Load test (Locust) and scaling screenshots, DLQ drill, crash-day alert test",
+      "Final report PDF and demo video (yours to record)",
+      "Tag v1.0, make pause after recording, teardown steps"
     ]
   }
 }

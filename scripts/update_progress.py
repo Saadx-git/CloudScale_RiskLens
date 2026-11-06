@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 D = Path(__file__).resolve().parent.parent / "docs"
-VAL = {"done": 100, "wip": 50, "wait": 60, "todo": 0}
+VAL = {"done": 100, "wip": 50, "wait": 60, "ready": 10, "todo": 0}
 ST = set(VAL)
 
 def die(m): sys.exit("error: " + m)
