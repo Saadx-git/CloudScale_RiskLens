@@ -9,3 +9,9 @@ One entry per bolt (template: docs/SPEC.md section 16).
 - Operations: state bucket versioned + SSE-S3 + public access blocked; budget `risklens-monthly` $50 with ACTUAL 50/80/100% and FORECASTED 100%; `terraform init` + plan in envs/dev works on the S3 backend (lockfile acquired). Dated budget screenshot for the report still to be taken by the user (console).
 - Not done in bolt 0 (need the user): Bedrock model access, SageMaker quota check, GitHub repo + instructor invite, DNS NS-record check. Note: CLI identity is IAM user Saad_RiskLens, not `risklens-deployer`.
 - Notes for next bolt: bolt 1 network.
+
+## Bolt 1: Network (2026-11-06)
+- Inception/Construction: `infra/modules/network` (VPC, 6 subnets, IGW, NAT instance, 3 route tables, S3 gateway endpoint, 5 SGs, `risklens-nat` role). Plan 43 add / 0 change / 0 destroy, applied by Claude after the user's explicit approval.
+- Changes from AI proposal: first apply failed on `t4g.nano` ("not eligible for Free Tier" on this account); switched the NAT to `t4g.micro` (cheapest allowed arm64), re-planned (2 add) and applied. Also applied with `-target=module.network` so unfinished modules were not included.
+- Operations: 6 subnets in 2 AZs; `rt-db` local route only; only `sg-alb` has a 0.0.0.0/0 ingress; `sg-db` no egress; NAT running (source/dest check off, IMDSv2 required) and Online in SSM. Throwaway-instance test in app-a deferred: the first ASG instances prove app-subnet egress.
+- Notes for next bolt: this account only permits Free-Tier instance types (t3.micro, t4g.micro/small, t3.small, c7i-flex.large ...). RDS db.t4g.micro still to be confirmed.

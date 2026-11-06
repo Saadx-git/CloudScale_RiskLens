@@ -13,3 +13,14 @@ variable "ops_emails" {
   description = "Team emails for ops-alarms SNS"
   default     = []
 }
+
+variable "bedrock_resource_arns" {
+  type        = list(string)
+  default     = []
+  description = "Exact Bedrock model / inference-profile ARNs (set after confirming model access)"
+}
+
+variable "frontend_origins" {
+  type    = list(string)
+  default = ["http://localhost:5173"]
+}

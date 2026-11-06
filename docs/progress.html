@@ -34,7 +34,7 @@
   <div class="grid">
     <div class="card"><div class="lbl">Overall (estimate)</div><div class="big" id="overall">0%</div><div class="bar"><i id="overallbar" style="background:var(--done)"></i></div></div>
     <div class="card"><div class="lbl">Bolts finished</div><div class="big" id="doneCount">0 / 14</div><div class="lbl">applied or fully verified</div></div>
-    <div class="card"><div class="lbl">Tests passing</div><div class="big">18</div><div class="lbl">10 risk engine + 8 API (local)</div></div>
+    <div class="card"><div class="lbl">Tests passing</div><div class="big">36</div><div class="lbl">10 engine + 8 API + 18 Lambda (local)</div></div>
     <div class="card"><div class="lbl">Time left</div><div class="big" id="left">-</div><div class="lbl">until 12:00 PKT Sunday</div></div>
   </div>
 
@@ -47,8 +47,8 @@
   <h2>AWS state</h2>
   <div class="card">
     <ul>
-      <li><b>Applied:</b> Terraform state bucket and the $50 budget (6 resources).</li>
-      <li><b>Planned, not applied:</b> network (43 resources, about $0.01/hour while running).</li>
+      <li><b>Applied:</b> state bucket + $50 budget (6), network (43: VPC, 6 subnets, NAT t4g.micro, 5 security groups, S3 endpoint).</li>
+      <li><b>Costing now:</b> NAT instance + its public IPv4, roughly $0.014/hour.</li>
       <li><b>Not created yet:</b> everything else. Actual spend so far is not shown here; check Cost Explorer.</li>
     </ul>
   </div>
@@ -58,23 +58,22 @@
 <script>
 const BOLTS = [
   { n:0,  name:"Bootstrap",                 pct:80,  s:"done", note:"State bucket + $50 budget applied and verified. Left for you: Bedrock access, quotas, GitHub repo + invite, DNS check, budget screenshot." },
-  { n:1,  name:"Network",                   pct:60,  s:"wait", note:"Terraform written and planned (43 add). Waiting for your approval to apply, then verify with a throwaway instance." },
-  { n:2,  name:"Storage + IAM",             pct:0,   s:"todo", note:"4 buckets, lifecycle, CORS and all least-privilege roles." },
-  { n:3,  name:"Risk engine + backend (local)", pct:90, s:"wip", note:"Engine (B2-B14, C5) and API done, 18 tests green. Forecast, what-if and narrative routes come with bolts 8 and 9." },
+  { n:1,  name:"Network",                   pct:95,  s:"done", note:"Applied (43 resources) and verified: 6 subnets/2 AZs, rt-db local only, NAT instance online in SSM. App-subnet egress gets proven by the first compute instances." },
+  { n:2,  name:"Storage + IAM",             pct:60,  s:"wait", note:"IAM roles and 4 buckets written, validated. Plan and apply approval next." },
+  { n:3,  name:"Risk engine + backend (local)", pct:95, s:"done", note:"Engine (B2-B14, C5) and API done and tested locally. Forecast, what-if and narrative routes come with bolts 8 and 9." },
   { n:4,  name:"Database + Auth",           pct:0,   s:"todo", note:"RDS PostgreSQL, Cognito pool, app client, admin group." },
-  { n:5,  name:"Data pipeline",             pct:0,   s:"todo", note:"price-fetcher, prices-ingest, schedule, 5-year backfill." },
+  { n:5,  name:"Data pipeline",             pct:35,  s:"wip", note:"price-fetcher and prices-ingest code + tests done. Needs infra, live scraper check and the history backfill." },
   { n:6,  name:"Compute",                   pct:0,   s:"todo", note:"Launch template, ASG, ALB, scaling policy." },
-  { n:7,  name:"Messaging, jobs, alerts",   pct:0,   s:"todo", note:"SQS + DLQ, SNS, csv-ingest, analysis-worker." },
+  { n:7,  name:"Messaging, jobs, alerts",   pct:30,  s:"wip", note:"csv-ingest and analysis-worker (nightly, Monte Carlo, stress-all, alerts) code + tests done. SQS/SNS Terraform pending." },
   { n:8,  name:"SageMaker forecasting",     pct:0,   s:"todo", note:"Dataset, training, serverless endpoint, forecast APIs." },
   { n:9,  name:"Bedrock",                   pct:0,   s:"todo", note:"What-if parser, narrative, PDF report." },
   { n:10, name:"Frontend + CDN + DNS",      pct:0,   s:"todo", note:"React app, CloudFront, ACM, Route 53." },
-  { n:11, name:"Public market endpoint",    pct:0,   s:"todo", note:"API Gateway + market-api Lambda." },
+  { n:11, name:"Public market endpoint",    pct:30,  s:"wip", note:"market-api Lambda code + test done. API Gateway Terraform pending." },
   { n:12, name:"Monitoring + load tests",   pct:0,   s:"todo", note:"Dashboard, alarms, Locust, failure drills." },
   { n:13, name:"Docs, video, submit",       pct:0,   s:"todo", note:"Diagram, report PDF, 5-8 min video, README, tag v1.0." }
 ];
 const WAITING = [
-  "Approve applying the Bolt 1 network plan (or tell me to keep building locally).",
-  "Enable Bedrock model access (Haiku-class + Nova Lite) and confirm the model ID.",
+    "Enable Bedrock model access (Haiku-class + Nova Lite) and confirm the model ID.",
   "Check SageMaker quotas: ml.m5.large for training and serverless endpoints.",
   "Source the 5-year price history (15 stocks, KSE-100, gold, USD/PKR) for the backfill.",
   "Create the private GitHub repo and invite the instructor (say the word and I will create and push it).",

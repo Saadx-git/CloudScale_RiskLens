@@ -4,7 +4,7 @@ Last updated: 2026-11-06 (end of day 1)
 
 ## Done
 - Bolt 0: repo skeleton, CLAUDE.md, bootstrap APPLIED (tfstate bucket + $50 budget), envs/dev S3 backend works.
-- Bolt 1: `infra/modules/network` written + planned (43 add) - **NOT applied** (user said "not yet").
+- Bolt 1: network APPLIED + verified (43 resources, NAT i-0e87... t4g.micro). Test of app-subnet egress deferred to first ASG instances.
 - Bolt 3 (partial): `risk_engine/` complete + 10 tests green. Backend skeleton: config, db, auth (Cognito + DEV_AUTH), schemas, services (queue/storage/notify fakes+real, risk), routers (meta, portfolios, risk, scenarios, jobs, limits, admin, loadtest), Alembic 0001, seeds. Local Postgres 16 in podman (`risklens-pg`, port 5433) migrated + seeded.
 
 ## In progress
@@ -19,7 +19,6 @@ Last updated: 2026-11-06 (end of day 1)
 6. Makefile targets, pause/resume scripts, README, simulate_day.py, locustfile.
 
 ## Waiting on user
-- Approval to apply Bolt 1 network (plan saved, regenerate before apply: `terraform plan -out=tfplan` in infra/envs/dev).
 - Bedrock model access + SageMaker quota check (console), GitHub repo creation/push, DNS NS-record check, history dataset source, budget screenshot.
 
 ## Update 2026-11-06 (later)
@@ -32,3 +31,8 @@ Last updated: 2026-11-06 (end of day 1)
 - KSE100 level scraping (`fetch_kse100` regex) is UNVERIFIED against live PSX (open question 5); gold/USDPKR via Frankfurter response shape also unverified. Check live in bolt 5.
 - Alert units: var95_1d_pct in percent of value; max_drawdown breach when drawdown <= -|threshold|; hhi and single_asset_weight as fractions.
 - NEXT: Terraform modules (iam, storage, database, auth, messaging, compute, lambdas, scheduler, api_gateway, ml, cdn, dns, monitoring), then ML, Bedrock, frontend.
+
+## Update (network applied)
+- NAT is t4g.micro: account allows only Free-Tier instance types (t3.micro, t3.small, t4g.micro, t4g.small, c7i-flex.large, m7i-flex.large, t8i.micro/small). ALWAYS use `terraform plan -target=module.<x>` when other wired modules are unfinished.
+- iam + storage modules written + wired in envs/dev/main.tf; NOT yet planned/applied (an interrupted command). Next: plan, ask apply approval.
+- Progress page `docs/progress.html` must be updated (BOLTS array) after every module.

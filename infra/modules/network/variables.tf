@@ -20,5 +20,5 @@ variable "region" {
 
 variable "nat_instance_type" {
   type    = string
-  default = "t4g.nano"
+  default = "t4g.micro" # t4g.nano is not Free-Tier-eligible on this account
 }
