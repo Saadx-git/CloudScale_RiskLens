@@ -54,3 +54,10 @@ Last updated: 2026-11-06 (end of day 1)
 - Cognito CLI hangs on this machine; use boto3 for cognito-idp calls.
 - User decisions: ML paused until dataset chosen (local XGBoost training then SageMaker endpoint is the plan); keep P3 features; free-domain research / Route 53 registration is the user's step; pause costly resources when idle.
 - NEXT (when user is ready): resume, deploy new release + lambdas, browser E2E, load test (needs servers), then pause. Dataset needed for any real risk numbers.
+
+## Checkpoint 2026-11-07 (integration review)
+- RESUMED everything (resume.sh also re-enabled the schedule; schedule state now ignored by Terraform). Servers run release backend-ddea88d (Bedrock fallback). Lambdas fixed: pg8000==1.31.6 + scramp==1.5.0 (scramp 1.5.0 + pg8000 1.31.2 broke DB connect in Lambda; local tests could not catch it).
+- SYNTHETIC TEST DATA loaded in live RDS (user-approved): prices 2023-11..2026-11-05 for 19 series via prices/backfill/*.csv, plus test portfolio 'Integration test' for risklens-test@example.invalid. MUST WIPE before real data: TRUNCATE prices, ingest_runs, risk_snapshots, regime_history, stress_results, ai_reports, alert_events, jobs etc. (via SSM run-command on an instance) and delete s3 prices/backfill/2023-2026.csv + raw.
+- Bedrock: Anthropic Haiku 4.5 intermittently returns 'use case details not submitted' -> user must submit the Anthropic use-case form in the Bedrock console; Nova Lite fallback works (us.amazon.nova-lite-v1:0).
+- PSX market-watch returned 403 to the scraper (open question 2). Do not try header tricks (classifier blocked it). User to supply the working request. KSE100 index (home page) and Frankfurter parse OK.
+- scripts/integration_check.py runs 25+ end-to-end checks through CloudFront. docs/architecture.png, REPORT-DRAFT.md, DEMO-SCRIPT.md written.
