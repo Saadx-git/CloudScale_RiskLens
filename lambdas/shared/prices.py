@@ -1,7 +1,15 @@
 """Sync (pg8000) loaders that feed the pure risk engine from RDS."""
+import numpy as np
 import pandas as pd
 
 from shared import db
+
+
+def _date_index(dates) -> pd.DatetimeIndex:
+    """DatetimeIndex built from epoch nanoseconds. pd.to_datetime on python date objects crashes (SIGSEGV) in the arm64
+    AWS SDK for pandas layer, so no unit conversion is left for pandas to do."""
+    ns = np.array([d.toordinal() - 719163 for d in dates], dtype="int64") * 86_400_000_000_000
+    return pd.DatetimeIndex(ns.view("datetime64[ns]"))
 
 
 def load_matrix(conn) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
@@ -9,10 +17,12 @@ def load_matrix(conn) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     if not rows:
         raise ValueError("no price data loaded")
     df = pd.DataFrame(rows)
-    df["date"] = pd.to_datetime(df["date"])
     df["close"] = df["close"].astype(float)
-    prices = df.pivot(index="date", columns="ticker", values="close").sort_index()
-    suspect = df.pivot(index="date", columns="ticker", values="suspect").reindex_like(prices).fillna(False).astype(bool)
+    days = sorted({r["date"] for r in rows})
+    df["day"] = df["date"].map({d: i for i, d in enumerate(days)}).astype("int64")  # integer position, converted below
+    prices = df.pivot(index="day", columns="ticker", values="close").sort_index()
+    suspect = df.pivot(index="day", columns="ticker", values="suspect").reindex_like(prices).fillna(False).astype(bool)
+    prices.index = suspect.index = _date_index(days)
     meta = {r["ticker"]: {"asset_class": r["asset_class"], "sector": r["sector"]}
             for r in db.rows(conn, "SELECT ticker, asset_class, sector FROM assets")}
     return prices, suspect, meta

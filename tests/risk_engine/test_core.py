@@ -159,3 +159,14 @@ def test_returns_across_a_long_data_gap_are_ignored():
     v_gap = volatility(Ctx({"A": 1}, shifted, shifted.index[-1], cfg))
     v_ref = volatility(Ctx({"A": 1}, px, px.index[-1], cfg))
     assert v_gap == pytest.approx(v_ref, rel=0.05)  # without the mask the 3x jump would dominate
+
+
+def test_stale_prices_are_not_carried_forward_for_long():
+    rng = np.random.default_rng(10)
+    px = prices_from_returns({"KSE100": rng.normal(0, 0.01, 300), "A": rng.normal(0, 0.01, 300)})
+    px.iloc[200:, 1] = np.nan  # symbol A stops trading for 100 rows
+    from risk_engine import log_returns
+
+    r = log_returns(px, px.index[-1])
+    assert r["A"].iloc[200:205].notna().sum() <= 5 and r["A"].iloc[210:].isna().all()
+    assert r["KSE100"].notna().all()

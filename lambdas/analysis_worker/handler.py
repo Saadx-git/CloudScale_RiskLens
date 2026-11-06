@@ -1,4 +1,5 @@
 """E2: SQS-driven jobs: nightly (regime, snapshots, alerts), montecarlo, stress_all, report."""
+import faulthandler
 import json
 import os
 import traceback
@@ -7,6 +8,8 @@ import pandas as pd
 from shared import db, prices
 
 from risk_engine import Ctx, compute_risk, load_config, monte_carlo_var, regime, stress
+
+faulthandler.enable()  # a native crash then prints the Python stack to CloudWatch instead of a silent exit
 
 LIMIT_METRICS = {
     # metric -> (value from a snapshot dict, breach test, label)

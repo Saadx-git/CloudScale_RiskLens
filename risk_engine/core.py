@@ -11,6 +11,7 @@ from .config import RiskConfig
 TRADING_DAYS = 252
 KSE = "KSE100"
 CHI2_95_DF1 = 3.841458820694124
+MAX_FFILL = 5  # rows a missing price is carried forward (suspended symbols, holidays); longer holes stay NaN
 MAX_GAP_DAYS = 10  # a return spanning a longer hole in the data (missing weeks) is not a daily return
 
 
@@ -20,7 +21,7 @@ def _upto(df: pd.DataFrame, as_of) -> pd.DataFrame:
 
 def log_returns(prices: pd.DataFrame, as_of, suspect: pd.DataFrame | None = None) -> pd.DataFrame:
     """Daily log returns up to as_of. Gaps are forward-filled; suspect days are set to NaN."""
-    p = _upto(prices, as_of).ffill()
+    p = _upto(prices, as_of).ffill(limit=MAX_FFILL)
     r = np.log(p).diff().iloc[1:]
     gap = (p.index.to_series().diff().dt.days > MAX_GAP_DAYS).iloc[1:].to_numpy()
     if gap.any():
@@ -43,7 +44,7 @@ class Ctx:
         if missing:
             raise ValueError(f"no prices for {missing}")
         self.cfg, self.as_of, self.meta, self.tick = cfg, pd.Timestamp(as_of), meta or {}, tick
-        px = _upto(prices, as_of).ffill()
+        px = _upto(prices, as_of).ffill(limit=MAX_FFILL)
         if px.empty:
             raise ValueError("no prices on or before as_of")
         self.px = px
