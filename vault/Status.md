@@ -39,3 +39,11 @@ Last updated: 2026-11-06 (end of day 1)
 
 ## Progress page (published)
 - Artifact URL: https://claude.ai/artifact/MownrpqX1egzABQG2UT7uK (private). After each module: `python3 scripts/update_progress.py ...`, then `python3 scripts/build_artifact.py <scratchpad>/progress.html` and re-publish that same file path with the Artifact tool. Free Tier: Lambda account limit is 10 concurrent (no reserved concurrency); pandas layer arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python312-Arm64:29.
+
+## Checkpoint 2026-11-07 00:00 (break)
+- APPLIED: bootstrap, network, iam+storage, database+auth+messaging, and most of compute/lambdas/scheduler/api_gateway (about 29 of 33). Release zip uploaded: releases/backend-9053231.zip. Bedrock model: us.anthropic.claude-haiku-4-5-20251001-v1:0 (Haiku 5.5 NOT enabled; Nova Lite works). GitHub: Saadx-git/CloudScale_RiskLens (private); pushed 39bedc4.
+- PAUSED MID-APPLY: tainted ASG `risklens-asg` was being destroyed when the user interrupted. Next: `terraform plan` (targets iam, compute, lambdas, scheduler, api_gateway), expect ASG create + policy; ask approval again. ASG failed first because the AutoScaling service-linked role was still propagating.
+- Pushed history contains an old tfplan-b4 (account id + uni email, no creds); user chose to leave history. `.gitignore` now has tfplan*, build/.
+- Running cost: NAT + RDS + ALB ~ $0.06/h. `make pause/resume` NOT implemented yet (needs scripts/pause.sh).
+- OPEN ASKS: price-history dataset source; SageMaker quota check; DNS subdomain; cut P3 scope?; pause costly resources while away?
+- TODO code: ml (build_dataset/train/evaluate + module), bedrock service + whatif/narrative/report PDF, forecast routes, cdn/dns/monitoring modules, frontend, pause/resume scripts, locustfile, simulate_day, README/report.

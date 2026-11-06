@@ -2,3 +2,9 @@ output "account_id_check" {
   value     = data.aws_caller_identity.me.account_id
   sensitive = true
 }
+
+output "alb_dns_name" { value = module.compute.alb_dns_name }
+output "market_url" { value = module.api_gateway.market_url }
+output "cognito_pool_id" { value = module.auth.pool_id }
+output "cognito_client_id" { value = module.auth.client_id }
+output "cognito_domain" { value = module.auth.domain }
