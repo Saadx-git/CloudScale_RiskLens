@@ -21,3 +21,7 @@ Last updated: 2026-11-06 (end of day 1)
 ## Waiting on user
 - Approval to apply Bolt 1 network (plan saved, regenerate before apply: `terraform plan -out=tfplan` in infra/envs/dev).
 - Bedrock model access + SageMaker quota check (console), GitHub repo creation/push, DNS NS-record check, history dataset source, budget screenshot.
+
+## Update 2026-11-06 (later)
+- Backend tests written: 8 API tests + 10 engine tests = 18 green (test DB `risklens_test` in the same podman PG). Bolt 3 acceptance met locally (risk < 1 s, presets per-asset P&L, Kupiec test).
+- Progress page: `docs/progress.html` (edit the BOLTS array to update).

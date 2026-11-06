@@ -6,7 +6,7 @@ from alembic import context
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app.db import get_engine  # noqa: E402
+from app.db import get_engine
 
 
 def _run(connection):
