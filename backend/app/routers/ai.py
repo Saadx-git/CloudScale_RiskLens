@@ -11,7 +11,7 @@ from ..db import get_session
 from ..deps import owned_portfolio
 from ..errors import api_error
 from ..schemas import WhatIfIn, WhatIfOut
-from ..services import bedrock
+from ..services import bedrock, metrics
 from ..services import risk as svc
 
 router = APIRouter()
@@ -78,6 +78,8 @@ async def narrative(p: dict = Depends(owned_portfolio), user: CurrentUser = Depe
                "top_risk_contributors": [{"ticker": t, **v} for t, v in rc], "sector_weights": m["sector"],
                "recent_stress_results": [dict(s) for s in stresses], "forecast_21d": [dict(f) for f in forecasts]}
     text_out, tin, tout = await asyncio.to_thread(bedrock.get_bedrock().narrate, json.loads(json.dumps(summary, default=float)))
+    metrics.put("BedrockInputTokens", tin, "Count")
+    metrics.put("BedrockOutputTokens", tout, "Count")
     await session.execute(text("""INSERT INTO ai_reports (snapshot_id, model_id, narrative, input_tokens, output_tokens)
         VALUES (:s, :m, :n, :i, :o)"""), {"s": snap["id"], "m": "bedrock", "n": text_out, "i": tin, "o": tout})
     await session.commit()

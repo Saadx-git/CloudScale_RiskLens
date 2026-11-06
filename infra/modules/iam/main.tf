@@ -147,6 +147,15 @@ data "aws_iam_policy_document" "price_fetcher" {
 
 data "aws_iam_policy_document" "prices_ingest" {
   statement {
+    actions   = ["cloudwatch:PutMetricData"]
+    resources = ["*"] # PutMetricData has no resource-level permissions; namespace is constrained below
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = ["RiskLens"]
+    }
+  }
+  statement {
     actions   = ["s3:GetObject"]
     resources = ["${local.data_bucket}/prices/*"]
   }

@@ -22,8 +22,8 @@ module "database" {
 
 module "auth" {
   source        = "../../modules/auth"
-  callback_urls = var.callback_urls
-  logout_urls   = var.logout_urls
+  callback_urls = concat(var.callback_urls, ["https://${module.cdn.domain_name}/callback"])
+  logout_urls   = concat(var.logout_urls, ["https://${module.cdn.domain_name}/"])
 }
 
 module "messaging" {
@@ -94,4 +94,42 @@ module "api_gateway" {
   source               = "../../modules/api_gateway"
   lambda_invoke_arn    = module.lambdas.market_api_invoke_arn
   lambda_function_name = module.lambdas.function_names["market-api"]
+}
+
+module "cdn" {
+  source                 = "../../modules/cdn"
+  frontend_bucket        = module.storage.bucket_names["frontend"]
+  frontend_bucket_arn    = module.storage.bucket_arns["frontend"]
+  frontend_bucket_domain = module.storage.bucket_domains["frontend"]
+  reports_bucket         = module.storage.bucket_names["reports"]
+  reports_bucket_arn     = module.storage.bucket_arns["reports"]
+  reports_bucket_domain  = module.storage.bucket_domains["reports"]
+  alb_dns_name           = module.compute.alb_dns_name
+}
+
+# Runtime config the SPA loads from /config.json (kept outside the cdn module to avoid a cycle with auth)
+resource "aws_s3_object" "config" {
+  bucket       = module.storage.bucket_names["frontend"]
+  key          = "config.json"
+  content_type = "application/json"
+  content = jsonencode({
+    apiBaseUrl      = "/api/v1"
+    marketApiUrl    = module.api_gateway.market_url
+    cognitoDomain   = module.auth.domain
+    cognitoClientId = module.auth.client_id
+    cognitoPoolId   = module.auth.pool_id
+    region          = var.region
+  })
+}
+
+module "monitoring" {
+  source         = "../../modules/monitoring"
+  region         = var.region
+  asg_name       = module.compute.asg_name
+  alb_arn_suffix = module.compute.alb_arn_suffix
+  tg_arn_suffix  = module.compute.target_group_arn_suffix
+  lambda_names   = module.lambdas.function_names
+  dlq_name       = module.messaging.dlq_name
+  rds_id         = module.database.identifier
+  ops_topic_arn  = module.messaging.ops_topic_arn
 }

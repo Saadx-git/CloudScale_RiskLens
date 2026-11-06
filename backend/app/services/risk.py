@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from risk_engine import Ctx, RiskConfig, compute_risk, load_config, stress
 
+from . import metrics
+
 _CACHE_TTL = 3600
 _cache: dict = {"t": 0.0, "val": None}
 _cfg: RiskConfig | None = None
@@ -73,7 +75,9 @@ async def risk_for_portfolio(s: AsyncSession, portfolio_id: str, as_of=None, sav
     if not holdings:
         raise ValueError("portfolio has no holdings")
     as_of_ts = pd.Timestamp(as_of) if as_of else prices.index[-1]
+    t0 = time.perf_counter()
     result = await asyncio.to_thread(compute_risk, holdings, prices, as_of_ts, get_cfg(), meta, suspect)
+    metrics.put("RiskComputeMs", (time.perf_counter() - t0) * 1000, "Milliseconds")
     if save:
         await save_snapshot(s, portfolio_id, result)
     return result

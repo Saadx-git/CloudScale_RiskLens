@@ -110,6 +110,20 @@ def _record(conn, key, source, price_date, inserted, rejected, status, detail) -
     return {"key": key, "status": status, "inserted": inserted, "rejected": rejected, **detail}
 
 
+def emit_metrics(results: list[dict]) -> None:
+    """RiskLens/IngestStatus (count per status) and IngestRowsInserted; failures here must never fail the ingest."""
+    try:
+        import boto3
+
+        cw = boto3.client("cloudwatch")
+        data = [{"MetricName": "IngestStatus", "Dimensions": [{"Name": "Status", "Value": r["status"]}], "Value": 1,
+                 "Unit": "Count"} for r in results]
+        data += [{"MetricName": "IngestRowsInserted", "Value": sum(r.get("inserted", 0) for r in results), "Unit": "Count"}]
+        cw.put_metric_data(Namespace="RiskLens", MetricData=data)
+    except Exception as e:  # noqa: BLE001
+        print("metric publish failed:", e)
+
+
 def handler(event, context):
     import boto3
 
@@ -125,6 +139,7 @@ def handler(event, context):
                 continue
             text = s3.get_object(Bucket=bucket, Key=key)["Body"].read().decode("utf-8-sig")
             results.append(process(conn, key, text, enqueue))
+        emit_metrics(results)
         return results
     finally:
         conn.close()

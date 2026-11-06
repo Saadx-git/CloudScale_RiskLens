@@ -252,6 +252,10 @@ def compute_risk(holdings: dict, prices: pd.DataFrame, as_of, cfg: RiskConfig, m
            "sharpe": sharpe(ctx), "max_drawdown": max_drawdown(ctx), "beta_kse100": beta(ctx),
            "concentration": concentration(ctx), "risk_contribution": risk_contribution(ctx),
            "correlation": correlation(ctx), "var": historical_var(ctx)}
+    out["drawdown_series"] = [{"date": str(d.date()), "dd": float(v)} for d, v in drawdown_series(ctx).items()]
     if KSE in prices.columns:
-        out["regime"] = regime(prices, as_of, cfg)
+        try:
+            out["regime"] = regime(prices, as_of, cfg)
+        except ValueError:  # not enough KSE-100 history yet; the dashboard simply shows no badge
+            pass
     return out

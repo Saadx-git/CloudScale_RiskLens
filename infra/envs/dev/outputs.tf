@@ -8,3 +8,6 @@ output "market_url" { value = module.api_gateway.market_url }
 output "cognito_pool_id" { value = module.auth.pool_id }
 output "cognito_client_id" { value = module.auth.client_id }
 output "cognito_domain" { value = module.auth.domain }
+
+output "site_url" { value = "https://${module.cdn.domain_name}" }
+output "cloudfront_distribution_id" { value = module.cdn.distribution_id }
