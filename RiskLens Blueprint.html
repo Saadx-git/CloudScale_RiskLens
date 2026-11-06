@@ -1,0 +1,402 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>RiskLens Blueprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column with one wide interactive system map; sections follow the build order (system, features, local build, Terraform, shipping). */
+:root{
+  --bg:#f3f6f4; --surface:#ffffff; --ink:#13201b; --muted:#5a6a63; --line:#cbd5d0; --faint:#e4ebe7;
+  --accent:#0b7a55; --accent-soft:#dff1e9; --warn:#b45309;
+  --zone-edge:#eef3f8; --zone-vpc:#f6faf8; --zone-band:#ebf2ee; --zone-reg:#f7f5ee; --zone-ext:#f4f1f6;
+  --display:"Archivo",ui-sans-serif,system-ui,sans-serif;
+  --body:"Public Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1412; --surface:#151e1b; --ink:#e2ebe6; --muted:#93a39c; --line:#2c3a35; --faint:#1d2925;
+  --accent:#3cc796; --accent-soft:#163329; --warn:#f59e0b;
+  --zone-edge:#141c22; --zone-vpc:#121a17; --zone-band:#18231f; --zone-reg:#1b1a15; --zone-ext:#1a1720; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1412; --surface:#151e1b; --ink:#e2ebe6; --muted:#93a39c; --line:#2c3a35; --faint:#1d2925;
+  --accent:#3cc796; --accent-soft:#163329; --warn:#f59e0b;
+  --zone-edge:#141c22; --zone-vpc:#121a17; --zone-band:#18231f; --zone-reg:#1b1a15; --zone-ext:#1a1720; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--display);font-stretch:85%;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,4.5vw,3.1rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(1.45rem,2.6vw,1.9rem);font-weight:700}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:1.06rem;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:14px}
+.ticker{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--mono);font-size:.8rem;color:var(--muted);border-block:1px solid var(--line);padding-block:8px}
+.ticker b{color:var(--ink);font-weight:500}
+code,.mono{font-family:var(--mono);font-size:.86em}
+code{background:var(--faint);padding:1px 5px;border-radius:4px}
+
+/* map */
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media (max-width:980px){.mapgrid{grid-template-columns:1fr}}
+.flows{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 .82rem var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.chip:focus-visible,.node:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mapbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.mapbox svg{display:block;width:100%;min-width:900px;height:auto}
+.zone{stroke:var(--line);stroke-width:1}
+.zlabel{font:600 11px var(--mono);letter-spacing:.06em;fill:var(--muted);text-transform:uppercase}
+.node{cursor:pointer}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.2;transition:stroke .15s,fill .15s}
+.node text{fill:var(--ink);font:600 12.5px var(--body);pointer-events:none}
+.node text.sub{fill:var(--muted);font:400 10.5px var(--mono)}
+.node.on rect{stroke:var(--accent);stroke-width:2;fill:var(--accent-soft)}
+.node.sel rect{stroke:var(--ink);stroke-width:2.2}
+.node.dim{opacity:.35}
+.edge{fill:none;stroke:var(--line);stroke-width:1.2}
+.edge.on{stroke:var(--accent);stroke-width:2.2}
+.elabel{font:500 10.5px var(--mono);fill:var(--accent);paint-order:stroke;stroke:var(--surface);stroke-width:4px}
+.stepnum circle{fill:var(--accent)}
+.stepnum text{fill:var(--surface);font:700 10px var(--mono)}
+.side{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel h3{font-size:1.05rem}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:4px 10px;font-size:.88rem}
+.kv dt{color:var(--muted);font-family:var(--mono);font-size:.75rem;padding-top:3px}
+.kv dd{margin:0;min-width:0}
+.steps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.steps li::marker{font-family:var(--mono);color:var(--accent);font-weight:700}
+.hint{font-size:.8rem;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font:500 .72rem var(--mono);background:var(--faint);border-radius:4px;padding:1px 6px}
+
+/* tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:640px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--faint);vertical-align:top}
+th{font:600 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--faint)}
+tr:last-child td{border-bottom:0}
+td.id{font-family:var(--mono);font-weight:500;white-space:nowrap}
+.pri{font:600 .7rem var(--mono);padding:1px 6px;border-radius:4px;border:1px solid var(--line)}
+.pri.P1{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.pri.P2{color:var(--accent);border-color:var(--accent)}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+
+/* phases */
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:860px){.phases{grid-template-columns:1fr}}
+.phase{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.phase .eyebrow{color:var(--muted)}
+.phase ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px;font-size:.9rem}
+.chain{display:flex;flex-direction:column;gap:0}
+.mod{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--faint);font-size:.88rem}
+.mod:last-child{border-bottom:0}
+.mod .n{font-family:var(--mono);font-weight:500;color:var(--accent)}
+.mod .o{color:var(--muted);font-family:var(--mono);font-size:.78rem}
+@media (max-width:700px){.mod{grid-template-columns:1fr;gap:2px}}
+.cmd{font-family:var(--mono);font-size:.82rem;background:var(--faint);border-radius:8px;padding:12px 14px;overflow-x:auto;white-space:pre;margin:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+footer{font-size:.8rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">CS-4075 CloudScale · Project blueprint</span>
+  <h1>RiskLens Blueprint</h1>
+  <p class="lede">RiskLens is a portfolio risk and forecast lab for PSX investors. A user enters holdings; the platform measures risk, runs stress scenarios, forecasts each holding's price range with a SageMaker model, explains it all with Bedrock, and refreshes prices every trading day from PSX Market Watch. This page shows how every piece fits, which AWS service carries which feature, and the order you build it in.</p>
+  <div class="ticker"><span>Universe <b>15 PSX stocks + KSE-100, gold, USD/PKR</b></span><span>Region <b>us-east-1</b></span><span>Budget cap <b>$50</b></span><span>Features <b>32</b></span><span>Deadline <b>Sun 8 Nov, 12:00 PKT</b></span></div>
+</header>
+
+<section id="map">
+  <span class="eyebrow">1 · The system</span>
+  <h2>Pick a flow to trace it through the architecture</h2>
+  <p>Each flow lights up the services it touches, in order. Click any service box to see what it does in RiskLens, which features it implements, which Terraform module creates it, and what stands in for it while you build locally.</p>
+  <div class="flows" id="flowchips" role="group" aria-label="Flows"></div>
+  <div class="mapgrid">
+    <figure style="margin:0;display:flex;flex-direction:column;gap:8px;min-width:0">
+      <div class="mapbox"><svg id="svg" viewBox="0 0 1140 730" role="img" aria-label="RiskLens architecture: edge services on the left, the VPC with ALB, EC2 and Lambdas in the middle, AWS regional services and external sources on the right"></svg></div>
+      <figcaption class="hint">Left: what the browser touches. Middle: the VPC, where all compute and data live in private subnets. Right: managed AWS services and the outside world. Scroll sideways on a phone.</figcaption>
+    </figure>
+    <div class="side">
+      <div class="panel" id="flowpanel"></div>
+      <div class="panel" id="nodepanel"></div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <span class="eyebrow">2 · Features</span>
+  <h2>All 32 features and where each one runs</h2>
+  <p>Priority sets build order: P1 is needed for a PDF requirement or the core demo, P2 completes the product, P3 is built last.</p>
+  <div class="filters" id="catchips" role="group" aria-label="Feature category"></div>
+  <div class="tablewrap"><table><thead><tr><th>ID</th><th>Feature</th><th>What it does</th><th>Runs on</th><th>Priority</th></tr></thead><tbody id="ftable"></tbody></table></div>
+</section>
+
+<section id="build">
+  <span class="eyebrow">3 · How it gets built</span>
+  <h2>Build it as a normal full-stack app first, then move it onto AWS</h2>
+  <p>Every AWS-specific call sits behind a small adapter in the backend (<code>services/queue.py</code>, <code>storage.py</code>, <code>notify.py</code>, <code>sagemaker.py</code>, <code>bedrock.py</code>). Locally the adapters write to folders, call functions directly and print emails. In the cloud, the same code calls S3, SQS, SNS and SageMaker. One environment variable per adapter switches between the two, so nothing in the app logic changes when you deploy.</p>
+  <div class="phases">
+    <div class="phase">
+      <span class="eyebrow">Phase 1 · Local</span>
+      <h3>Full-stack app on your laptop</h3>
+      <ul>
+        <li>Postgres 16 in Podman, schema from Alembic</li>
+        <li><code>risk_engine/</code>: pure Python, unit-tested</li>
+        <li>FastAPI on <code>uvicorn --reload</code>, port 8000</li>
+        <li>React app on Vite, port 5173</li>
+        <li>Price fetcher run as a script into <code>./localdata</code></li>
+        <li>XGBoost trained locally on the same features</li>
+        <li>Bedrock called for real (cheap) or stubbed</li>
+      </ul>
+      <p class="hint">Done when: sign in (dev user), build a portfolio, see every dashboard number, stress, forecast and backtest locally.</p>
+    </div>
+    <div class="phase">
+      <span class="eyebrow">Phase 2 · Terraform</span>
+      <h3>Infrastructure as code</h3>
+      <ul>
+        <li>Bootstrap first: state bucket + $50 budget</li>
+        <li>One module per layer, wired in <code>envs/dev/main.tf</code></li>
+        <li>Each module's outputs feed the next (IDs, ARNs, names)</li>
+        <li><code>plan</code> shows the diff; you read it; then <code>apply</code></li>
+        <li>Secrets generated by Terraform, stored in SSM</li>
+      </ul>
+      <p class="hint">Done when: every module applies cleanly and acceptance checks pass.</p>
+    </div>
+    <div class="phase">
+      <span class="eyebrow">Phase 3 · Ship</span>
+      <h3>Put the code onto the infrastructure</h3>
+      <ul>
+        <li>Backend zip → S3 <code>releases/</code> → EC2 user data installs it</li>
+        <li>Lambda zips built by <code>make build-lambdas</code>, deployed by Terraform</li>
+        <li>Frontend → <code>s3 sync</code> + CloudFront invalidation</li>
+        <li>Model: SageMaker training job → <code>model.tar.gz</code> → endpoint</li>
+        <li><code>config.json</code> for the frontend generated from Terraform outputs</li>
+      </ul>
+      <p class="hint">Done when: the live site works end to end and the demo scenarios run.</p>
+    </div>
+  </div>
+
+  <h3>The adapter switch: local stand-in vs cloud service</h3>
+  <div class="tablewrap"><table><thead><tr><th>Concern</th><th>Local (Phase 1)</th><th>Cloud (Phase 3)</th><th>Switch</th></tr></thead><tbody id="adapters"></tbody></table></div>
+</section>
+
+<section id="terraform">
+  <span class="eyebrow">4 · Terraform</span>
+  <h2>Modules in apply order, and what each passes to the next</h2>
+  <p>Terraform keeps a state file in S3 that maps code to real resource IDs. Modules are folders of resources; <code>envs/dev/main.tf</code> calls them in order and hands one module's outputs to the next as inputs. That wiring is what lets compute land in the right subnets with the right role, without anyone copying IDs by hand.</p>
+  <div class="panel"><div class="chain" id="chain"></div></div>
+  <div class="two">
+    <div class="panel"><h3>The loop for every change</h3><pre class="cmd">terraform fmt -recursive
+terraform validate
+terraform plan -out=tfplan   # Claude Code stops here
+terraform show tfplan        # you read: + create, ~ change, - destroy
+terraform apply tfplan       # you approve</pre></div>
+    <div class="panel"><h3>Example of wiring in envs/dev/main.tf</h3><pre class="cmd">module "network" { source = "../../modules/network" }
+
+module "compute" {
+  source          = "../../modules/compute"
+  private_subnets = module.network.app_subnet_ids
+  alb_subnets     = module.network.public_subnet_ids
+  app_sg_id       = module.network.sg_app_id
+  instance_role   = module.iam.ec2_instance_profile
+  release_bucket  = module.storage.data_bucket
+}</pre></div>
+  </div>
+</section>
+
+<footer>RiskLens · built from the Project Spec &amp; Build Plan v2. Analytical output, not investment advice.</footer>
+</div>
+
+<script>
+const N = {
+ browser:{x:16,y:86,w:150,h:46,t:"Investor browser",s:"React SPA",z:"Edge",what:"The React single-page app. Every user action starts here: building portfolios, viewing risk, running scenarios and forecasts.",f:["All UI"],tf:"none (built, then synced to S3)",local:"Vite dev server, localhost:5173"},
+ route53:{x:16,y:166,w:150,h:46,t:"Route 53",s:"hosted zone",z:"Edge",what:"Resolves risklens.<domain> to CloudFront and api.<domain> to the ALB. Also holds the DNS records that prove domain ownership to ACM for HTTPS certificates.",f:["All"],tf:"modules/dns",local:"localhost"},
+ cloudfront:{x:16,y:246,w:150,h:46,t:"CloudFront",s:"CDN + OAC",z:"Edge",what:"Serves the built frontend from the private frontend bucket and serves PDF reports through 15-minute signed URLs. Buckets stay private; only CloudFront can read them.",f:["A7","E3"],tf:"modules/cdn",local:"Vite serves the app; reports read from ./localdata"},
+ cognito:{x:16,y:326,w:150,h:46,t:"Cognito",s:"user pool",z:"Edge",what:"Sign-up and sign-in with PKCE. Issues the JWT every API call carries. The admin group unlocks the price-upload page.",f:["A1","A6"],tf:"modules/auth",local:"Dev login with a fixed test user (or the real pool)"},
+ apigw:{x:16,y:406,w:150,h:46,t:"API Gateway",s:"GET /market",z:"Edge",what:"Public HTTP API with no login. Returns today's regime, KSE-100 level, top movers and 21-day forecasts for the landing page. Throttled to 10 requests per second.",f:["E4"],tf:"modules/api_gateway",local:"A /market route in FastAPI"},
+ alb:{x:226,y:112,w:190,h:48,t:"Application Load Balancer",s:"HTTPS 443 → :8000",z:"VPC public",what:"Public entry for the API. Terminates HTTPS, health-checks /healthz and spreads requests across healthy EC2 instances, routing around any that fail.",f:["All API features"],tf:"modules/compute",local:"none: the browser calls uvicorn directly"},
+ nat:{x:496,y:112,w:190,h:48,t:"NAT instance",s:"t4g.nano",z:"VPC public",what:"Gives private EC2 and Lambdas outbound internet so they can reach AWS APIs (SageMaker, Bedrock, SQS, SNS). Nothing can reach in through it. A small instance instead of a NAT Gateway to save money.",f:["Supports all"],tf:"modules/network",local:"none"},
+ ec2:{x:226,y:236,w:190,h:86,t:"EC2 Auto Scaling",s:"FastAPI + risk engine",z:"VPC app",what:"Runs the API and risk engine on 2 to 4 t3.micro instances in private subnets. Adds instances when average CPU passes 50%. This is what the load test and failure demo exercise.",f:["A2","A6","A7","B1–B14","C1–C5","D1","D2"],tf:"modules/compute",local:"uvicorn --reload on port 8000"},
+ pingest:{x:496,y:220,w:190,h:46,t:"prices-ingest",s:"Lambda · S3 event",z:"VPC app",what:"Fires when a price CSV lands in S3. Validates it, upserts prices, flags suspected corporate actions, logs the run, and queues the nightly job for daily files.",f:["A4","A5","A6"],tf:"modules/lambdas",local:"python -m lambdas.prices_ingest file.csv"},
+ cingest:{x:496,y:280,w:190,h:46,t:"csv-ingest",s:"Lambda · S3 event",z:"VPC app",what:"Fires when a user uploads a holdings CSV. Validates tickers and quantities, replaces the portfolio's holdings, and marks the job done or failed.",f:["A3"],tf:"modules/lambdas",local:"Called directly after upload"},
+ worker:{x:496,y:340,w:190,h:46,t:"analysis-worker",s:"Lambda · SQS",z:"VPC app",what:"Runs queued work: the nightly job (regime, forecasts, snapshots, alerts), Monte Carlo VaR, all-scenario stress runs and PDF reports.",f:["B10","B13","B14","C1","E1","E2","E3"],tf:"modules/lambdas",local:"Job functions called in-process"},
+ marketapi:{x:496,y:400,w:190,h:46,t:"market-api",s:"Lambda · API GW",z:"VPC app",what:"Reads the latest regime, index level, movers and forecasts from RDS for the public endpoint.",f:["E4"],tf:"modules/lambdas",local:"FastAPI /market route"},
+ rds:{x:226,y:586,w:190,h:52,t:"RDS PostgreSQL",s:"db.t4g.micro",z:"VPC db",what:"Holds everything: users, holdings, 5 years of prices, risk snapshots, forecasts, scenarios, jobs, alerts. Isolated subnets, no public access.",f:["All"],tf:"modules/database",local:"Podman postgres:16"},
+ eventbridge:{x:756,y:86,w:170,h:46,t:"EventBridge",s:"Mon–Fri 18:00 PKT",z:"Regional",what:"Scheduler that starts the daily price fetch after the PSX close on weekdays.",f:["A4"],tf:"modules/scheduler",local:"Run the fetcher by hand"},
+ fetcher:{x:756,y:150,w:170,h:46,t:"price-fetcher",s:"Lambda · no VPC",z:"Regional",what:"Downloads PSX Market Watch, parses the table, keeps the 15 universe tickers, adds gold and USD/PKR from Frankfurter, and writes the raw page plus a normalized CSV to S3. Runs outside the VPC because it needs only the internet and S3.",f:["A4"],tf:"modules/lambdas",local:"python script writing ./localdata/prices"},
+ s3:{x:756,y:214,w:170,h:46,t:"S3",s:"4 buckets",z:"Regional",what:"frontend (the SPA), uploads (holdings CSVs), reports (PDFs), data (raw pages, price CSVs, ML datasets, backend releases). Versioned, lifecycle rules move old reports to cheaper storage.",f:["A3","A4","A5","A6","E3"],tf:"modules/storage",local:"./localdata folders"},
+ sqs:{x:756,y:278,w:170,h:46,t:"SQS",s:"analysis-jobs + DLQ",z:"Regional",what:"Decouples slow work from the API. Jobs wait here until analysis-worker picks them up; three failures move a job to the dead-letter queue and raise an alarm.",f:["B10","E2","E3"],tf:"modules/messaging",local:"In-process call (fake queue)"},
+ sns:{x:756,y:342,w:170,h:46,t:"SNS",s:"risk-alerts, ops-alarms",z:"Regional",what:"Emails users when a risk limit is breached or a report is ready (filtered per user), and emails the team when an alarm or the budget fires.",f:["E1","E3"],tf:"modules/messaging",local:"Printed to the console"},
+ sagemaker:{x:756,y:406,w:170,h:46,t:"SageMaker",s:"XGBoost · serverless",z:"Regional",what:"Hosts the forecasting model trained on RiskLens's own price history. Called once a night for all 18 series and live when a user runs a backtest.",f:["C1","C2","C3","C4"],tf:"modules/ml + ml/train.py",local:"XGBoost trained on your laptop"},
+ bedrock:{x:756,y:470,w:170,h:46,t:"Bedrock",s:"Haiku-class model",z:"Regional",what:"Turns a typed what-if into structured shocks (tool use), and writes the plain-language risk narrative. Never produces numbers; those come from the engine and the model.",f:["D1","D2","E3"],tf:"model access in console; IAM in modules/iam",local:"Real call from your laptop, or a stub"},
+ cloudwatch:{x:756,y:534,w:170,h:46,t:"CloudWatch",s:"dashboard, alarms",z:"Regional",what:"Collects CPU, latency, errors, queue depth and pipeline metrics; alarms on unhealthy hosts, 5xx, Lambda errors, DLQ, missing price ingests.",f:["Ops"],tf:"modules/monitoring",local:"Logs in the terminal"},
+ budgets:{x:756,y:598,w:170,h:46,t:"AWS Budgets",s:"$50 cap",z:"Regional",what:"Emails both members at $25, $40 and $50 actual spend and when forecast spend passes $50. Created first, before anything else.",f:["Cost"],tf:"infra/bootstrap",local:"n/a"},
+ psx:{x:976,y:150,w:150,h:46,t:"PSX Market Watch",s:"dps.psx.com.pk",z:"External",what:"Public PSX page listing every stock's open, high, low, close and volume for the day. Scraped once per trading day.",f:["A4"],tf:"external",local:"same page"},
+ frank:{x:976,y:214,w:150,h:46,t:"Frankfurter API",s:"gold, FX",z:"External",what:"Free exchange-rate API used for the gold price (USD per ounce) and possibly USD/PKR.",f:["A4"],tf:"external",local:"same API"},
+ inbox:{x:976,y:342,w:150,h:46,t:"Email inbox",s:"user + team",z:"External",what:"Where alerts, report links and alarms arrive.",f:["E1","E3"],tf:"external",local:"console output"}
+};
+const E = [
+ {id:"e1",p:[[91,132],[91,166]],l:"resolve name",f:["page","api"]},
+ {id:"e2",p:[[91,212],[91,246]],l:"risklens.<domain>",f:["page"]},
+ {id:"e3",p:[[166,269],[186,269],[186,48],[956,48],[956,228],[926,228]],l:"read app files / reports",f:["page","jobs"]},
+ {id:"e4",p:[[16,109],[6,109],[6,349],[16,349]],l:"sign in",f:["signin"]},
+ {id:"e5",p:[[166,189],[196,189],[196,136],[226,136]],l:"api.<domain>",f:["api","jobs","ai","csv"]},
+ {id:"e6",p:[[321,160],[321,236]],l:"HTTPS → :8000",f:["api","jobs","ai","csv"]},
+ {id:"e7",p:[[321,322],[321,586]],l:"SQL",f:["api","ai"]},
+ {id:"e8",p:[[416,310],[466,310],[466,536],[726,536],[726,301],[756,301]],l:"enqueue job",f:["jobs"]},
+ {id:"e9",p:[[756,312],[736,312],[736,378],[686,378]],l:"trigger",f:["jobs","daily"]},
+ {id:"e10",p:[[496,372],[456,372],[456,612],[416,612]],l:"read / write",f:["jobs","daily"]},
+ {id:"e11",p:[[496,250],[446,250],[446,620],[416,620]],l:"upsert prices",f:["daily","backfill"]},
+ {id:"e12",p:[[496,310],[446,310],[446,620],[416,620]],l:"replace holdings",f:["csv"]},
+ {id:"e13",p:[[496,430],[456,430],[456,612],[416,612]],l:"read",f:["market"]},
+ {id:"e14",p:[[166,429],[176,429],[176,712],[476,712],[476,423],[496,423]],l:"GET /market",f:["market"]},
+ {id:"e15",p:[[841,132],[841,150]],l:"18:00 PKT",f:["daily"]},
+ {id:"e16",p:[[976,173],[926,173]],l:"HTML table",f:["daily"]},
+ {id:"e17",p:[[976,245],[946,245],[946,190],[926,190]],l:"gold, USD/PKR",f:["daily"]},
+ {id:"e18",p:[[841,196],[841,214]],l:"raw + CSV",f:["daily"]},
+ {id:"e19",p:[[756,232],[686,232]],l:"S3 event: prices/",f:["daily","backfill"]},
+ {id:"e20",p:[[686,256],[716,256],[716,285],[756,285]],l:"nightly job",f:["daily"]},
+ {id:"e21",p:[[166,100],[176,100],[176,36],[966,36],[966,252],[926,252]],l:"presigned PUT",f:["csv","backfill"]},
+ {id:"e22",p:[[756,248],[721,248],[721,303],[686,303]],l:"S3 event: uploads/",f:["csv"]},
+ {id:"e23",p:[[686,350],[756,350]],l:"alert / report ready",f:["daily","jobs"]},
+ {id:"e24",p:[[926,365],[976,365]],l:"email",f:["daily","jobs","ops"]},
+ {id:"e25",p:[[686,384],[711,384],[711,429],[756,429]],l:"36-row forecast",f:["daily"]},
+ {id:"e26",p:[[416,250],[436,250],[436,150],[496,150]],l:"outbound",f:["ai"]},
+ {id:"e27",p:[[686,136],[740,136]],l:"to Bedrock / SageMaker",f:["ai"]},
+ {id:"e28",p:[[926,557],[946,557],[946,375],[926,375]],l:"alarms",f:["ops"]},
+ {id:"e29",p:[[926,621],[951,621],[951,380],[926,380]],l:"budget alerts",f:["ops"]}
+];
+const F = [
+ {id:"daily",n:"Daily data refresh",nodes:["eventbridge","fetcher","psx","frank","s3","pingest","rds","sqs","worker","sagemaker","sns","inbox"],steps:["EventBridge starts price-fetcher at 18:00 PKT on weekdays.","price-fetcher downloads PSX Market Watch, plus gold and USD/PKR from Frankfurter.","It writes the raw page and a normalized CSV into S3 data/prices/daily/.","The S3 event triggers prices-ingest, which validates and upserts the prices into RDS.","prices-ingest queues a nightly job on SQS.","analysis-worker computes the regime, calls SageMaker once for 36 forecasts, and writes a risk snapshot for every portfolio.","Any breached risk limit is published to SNS, which emails that user."],feat:"A4, B13, B14, C1, E1, E2"},
+ {id:"page",n:"Page load",nodes:["browser","route53","cloudfront","s3"],steps:["The browser looks up risklens.<domain> in Route 53.","Route 53 points to CloudFront.","CloudFront reads the built app from the private frontend bucket through Origin Access Control and serves it from the edge."],feat:"All UI"},
+ {id:"signin",n:"Sign in",nodes:["browser","cognito"],steps:["The app redirects to Cognito's managed login (authorization code + PKCE).","Cognito returns tokens; the app sends the access token on every API call.","The backend verifies the token and maps it to a RiskLens user; the admin group unlocks admin pages."],feat:"A1, A6"},
+ {id:"api",n:"Risk dashboard request",nodes:["browser","route53","alb","ec2","rds"],steps:["The app calls api.<domain>/api/v1/portfolios/{id}/risk.","Route 53 resolves it to the ALB, which forwards HTTPS to a healthy EC2 instance on port 8000.","FastAPI loads holdings and price history from RDS.","The risk engine computes allocation, volatility, Sharpe, drawdown, beta, risk contribution, correlation, VaR and regime, and stores today's snapshot."],feat:"B1–B9, B13"},
+ {id:"csv",n:"Holdings CSV upload",nodes:["browser","alb","ec2","s3","cingest","rds"],steps:["The app asks the API for a presigned upload URL and a job ID.","The browser uploads the CSV straight to S3, so the file never passes through EC2.","The S3 event triggers csv-ingest, which validates the rows and replaces the portfolio's holdings in RDS.","The app polls the job until it reports done."],feat:"A3"},
+ {id:"jobs",n:"Monte Carlo and report jobs",nodes:["browser","alb","ec2","sqs","worker","rds","s3","sns","inbox","cloudfront"],steps:["The user starts a Monte Carlo or report job; the API stores a job row and sends a message to SQS, then returns at once.","analysis-worker picks it up: 10,000 simulated paths for Monte Carlo, or a PDF built from the snapshot, stress results, forecasts and the Bedrock narrative.","Results go to RDS; the PDF goes to the reports bucket.","SNS emails \"report ready\"; the download is a 15-minute CloudFront signed URL."],feat:"B10, E2, E3"},
+ {id:"ai",n:"AI what-if and forecasts",nodes:["browser","alb","ec2","nat","rds","bedrock","sagemaker"],steps:["The user types a scenario such as \"rupee falls 25% and KSE drops 10%\".","EC2 calls Bedrock through the NAT; the model must answer with the set_scenario tool, giving structured shocks and its assumptions.","The risk engine runs the stress test on those shocks; the numbers never come from the model.","For a backtest, EC2 builds features as of the chosen date and calls the SageMaker endpoint live, then compares the forecast with what actually happened."],feat:"D1, D2, C4"},
+ {id:"backfill",n:"History backfill / admin upload",nodes:["browser","s3","pingest","rds"],steps:["Five years of history, normalized to the price CSV format, are uploaded to data/prices/backfill/ (or an admin uploads a day's file from the admin page).","prices-ingest validates and upserts every row into RDS.","After the backfill, one manual nightly run computes regime, forecasts and snapshots."],feat:"A5, A6"},
+ {id:"market",n:"Public market endpoint",nodes:["browser","apigw","marketapi","rds"],steps:["The landing page calls the public API Gateway URL; no sign-in needed.","API Gateway invokes market-api.","market-api reads the latest regime, KSE-100 level, top movers and forecasts from RDS."],feat:"E4"},
+ {id:"ops",n:"Monitoring and budget",nodes:["alb","ec2","pingest","worker","cloudwatch","budgets","sns","inbox"],steps:["ALB, EC2, Lambdas, SQS and RDS publish metrics to CloudWatch.","Alarms fire on high CPU, unhealthy hosts, 5xx errors, Lambda errors, a non-empty DLQ or a missing price ingest.","Alarms and budget thresholds publish to the ops-alarms topic, which emails both members."],feat:"Ops"}
+];
+const FEATS = [
+ ["A1","Sign up / sign in","Account and login through Cognito","Cognito","P1","Core"],
+ ["A2","Portfolio builder","Add, edit, delete holdings","EC2, RDS","P1","Core"],
+ ["A3","CSV holdings upload","Upload a CSV; a Lambda fills the portfolio","S3, csv-ingest, RDS","P1","Core"],
+ ["A4","Daily price fetcher","Scrape PSX after close every weekday","EventBridge, price-fetcher, S3, prices-ingest","P1","Core"],
+ ["A5","Historical dataset","Five years of daily prices loaded once","S3, prices-ingest, RDS","P1","Core"],
+ ["A6","Admin price upload","Fallback CSV upload by an admin","Cognito group, S3, prices-ingest","P2","Core"],
+ ["A7","Data as-of banner","Latest price date on every page","EC2, RDS","P2","Core"],
+ ["B1","Risk dashboard","Value, allocation and key risk numbers","EC2, RDS","P1","Risk"],
+ ["B2","Allocation breakdown","By stock, sector, asset class","EC2","P1","Risk"],
+ ["B3","Volatility & Sharpe","Swing size and return per unit of risk","EC2","P1","Risk"],
+ ["B4","Max drawdown","Worst peak-to-bottom fall in a year","EC2","P2","Risk"],
+ ["B5","Beta vs KSE-100","Sensitivity to the market","EC2","P2","Risk"],
+ ["B6","Concentration (HHI)","Dependence on a few holdings","EC2","P3","Risk"],
+ ["B7","Risk contribution","Share of risk vs share of money","EC2","P2","Risk"],
+ ["B8","Correlation heatmap","Which holdings move together","EC2","P3","Risk"],
+ ["B9","Historical VaR","1-day loss at 95% / 99% from past moves","EC2","P1","Risk"],
+ ["B10","Monte Carlo VaR","10,000 simulated paths, 21-day loss","SQS, analysis-worker","P2","Risk"],
+ ["B11","Stress presets","Fixed shocks: PKR, KSE, rates, gold","EC2","P1","Risk"],
+ ["B12","Custom stress","User-set shocks with sliders","EC2","P3","Risk"],
+ ["B13","Regime badge","Calm / volatile / stressed from KSE vol","analysis-worker, RDS","P3","Risk"],
+ ["B14","Risk history","VaR over time from daily snapshots","analysis-worker, RDS","P3","Risk"],
+ ["C1","Price forecast","Low / likely / high at 5 and 21 days","SageMaker, analysis-worker","P1","Forecast"],
+ ["C2","Portfolio fan chart","Projected range for total value","EC2","P3","Forecast"],
+ ["C3","Forecast vs baseline","Model error vs \"price stays the same\"","SageMaker eval, RDS","P2","Forecast"],
+ ["C4","Backtest","Past forecast vs what happened","EC2, SageMaker (live)","P3","Forecast"],
+ ["C5","VaR backtest","Breach count and Kupiec test","EC2","P3","Forecast"],
+ ["D1","AI what-if","Plain-language scenario → stress test","Bedrock, EC2","P1","AI"],
+ ["D2","AI risk narrative","Plain-language explanation of risk","Bedrock","P2","AI"],
+ ["E1","Risk limit alerts","Email when a limit is breached","analysis-worker, SNS","P1","Alerts"],
+ ["E2","Background jobs","Nightly recompute and heavy jobs","SQS, analysis-worker","P1","Alerts"],
+ ["E3","PDF report","Report with metrics and narrative","analysis-worker, S3, CloudFront, SNS","P3","Alerts"],
+ ["E4","Public market endpoint","Regime, index and movers without login","API Gateway, market-api","P2","Alerts"]
+];
+const ADAPT = [
+ ["Database","Podman postgres:16","RDS PostgreSQL","DB_HOST"],
+ ["File storage","./localdata/ folders","S3 buckets","STORAGE_BACKEND=local | s3"],
+ ["Job queue","Job function called in-process","SQS → analysis-worker","QUEUE_BACKEND=local | sqs"],
+ ["Notifications","Printed to the console","SNS email","NOTIFY_BACKEND=console | sns"],
+ ["Forecasts","XGBoost model file loaded locally","SageMaker serverless endpoint","FORECAST_BACKEND=local | sagemaker"],
+ ["AI","Bedrock from your laptop, or a stub","Bedrock from EC2 / Lambda","BEDROCK_MODE=live | stub"],
+ ["Auth","Fixed dev user","Cognito JWT","AUTH_MODE=dev | cognito"],
+ ["Daily prices","Fetcher script run by hand","EventBridge → Lambda","n/a"],
+ ["Frontend","Vite dev server","S3 + CloudFront","apiBaseUrl in config.json"]
+];
+const CHAIN = [
+ ["bootstrap","State bucket, $50 budget","state bucket name (for backend.tf)"],
+ ["network","VPC, 6 subnets, IGW, NAT, route tables, S3 endpoint, security groups","subnet IDs, SG IDs, VPC ID"],
+ ["iam","One role per component, instance profile","role ARNs, instance profile"],
+ ["storage","4 buckets, versioning, lifecycle, CORS","bucket names and ARNs"],
+ ["database","RDS, subnet group, parameter group, password in SSM","DB endpoint, SSM parameter name"],
+ ["auth","Cognito pool, client, domain, admin group","pool ID, client ID, domain"],
+ ["messaging","SQS + DLQ, SNS topics","queue URL/ARN, topic ARNs"],
+ ["compute","Launch template, ASG, ALB, target group, scaling policy","ALB DNS name, ASG name"],
+ ["lambdas","5 functions, S3 + SQS triggers, layers","function ARNs"],
+ ["scheduler","Weekday 18:00 PKT schedule for price-fetcher","schedule name"],
+ ["ml","SageMaker model, serverless config, endpoint","endpoint name"],
+ ["api_gateway","HTTP API, GET /market route","public URL"],
+ ["cdn","CloudFront, OAC, signed-URL key group, ACM certificate","distribution domain"],
+ ["dns","Route 53 records, certificate validation","site and API hostnames"],
+ ["monitoring","Dashboard, alarms to ops-alarms","dashboard URL"]
+];
+
+const svg = document.getElementById("svg"), NS="http://www.w3.org/2000/svg";
+const el=(t,a={},p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+el("defs").innerHTML='<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--line)"/></marker><marker id="aho" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker>';
+// zones
+el("rect",{x:206,y:70,width:500,height:630,rx:10,class:"zone",fill:"var(--zone-vpc)"});
+el("text",{x:220,y:88,class:"zlabel"}).textContent="VPC 10.20.0.0/16 · 2 AZs";
+[[90+6,"Public subnets",96,74],[196,"Private app subnets",196,324],[556,"Isolated DB subnets",556,134]].forEach(([y,l,yy,h])=>{el("rect",{x:216,y:yy,width:480,height:h,rx:8,fill:"var(--zone-band)",stroke:"none"});el("text",{x:686,y:yy+16,class:"zlabel","text-anchor":"end"}).textContent=l});
+el("rect",{x:746,y:70,width:190,height:630,rx:10,class:"zone",fill:"var(--zone-reg)"});
+el("text",{x:756,y:80+0,class:"zlabel"}).textContent="";
+el("text",{x:841,y:66,class:"zlabel","text-anchor":"middle"}).textContent="AWS regional services";
+el("text",{x:91,y:76,class:"zlabel","text-anchor":"middle"}).textContent="Edge";
+el("text",{x:1051,y:136,class:"zlabel","text-anchor":"middle"}).textContent="Outside AWS";
+// edges
+const eg=el("g"), lg=el("g");
+const pathD=p=>p.map((q,i)=>(i?"L":"M")+q[0]+" "+q[1]).join("");
+E.forEach(e=>{e.el=el("path",{d:pathD(e.p),class:"edge","marker-end":"url(#ah)"},eg);
+ let best=0,bi=0;for(let i=1;i<e.p.length;i++){const d=Math.abs(e.p[i][0]-e.p[i-1][0])+Math.abs(e.p[i][1]-e.p[i-1][1]);if(d>best){best=d;bi=i}}
+ const a=e.p[bi-1],b=e.p[bi],horiz=a[1]===b[1];
+ e.lab=el("text",{x:(a[0]+b[0])/2+(horiz?0:6),y:(a[1]+b[1])/2+(horiz?-5:4),class:"elabel","text-anchor":horiz?"middle":"start"},lg);e.lab.textContent=e.l;e.lab.style.display="none"});
+// nodes
+const ng=el("g");
+for(const k in N){const n=N[k];const g=el("g",{class:"node",tabindex:"0",role:"button","aria-label":n.t},ng);
+ el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:7},g);
+ const cy=n.y+n.h/2;el("text",{x:n.x+n.w/2,y:cy-2,"text-anchor":"middle"},g).textContent=n.t;
+ el("text",{x:n.x+n.w/2,y:cy+13,"text-anchor":"middle",class:"sub"},g).textContent=n.s;
+ g.addEventListener("click",()=>selectNode(k));g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();selectNode(k)}});n.g=g}
+const sg=el("g");
+let curFlow="daily",curNode="worker";
+function selectFlow(id){curFlow=id;const fl=F.find(f=>f.id===id);
+ document.querySelectorAll("#flowchips .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.id===id));
+ for(const k in N){N[k].g.classList.toggle("on",fl.nodes.includes(k));N[k].g.classList.toggle("dim",!fl.nodes.includes(k))}
+ E.forEach(e=>{const on=e.f.includes(id);e.el.classList.toggle("on",on);e.el.setAttribute("marker-end",on?"url(#aho)":"url(#ah)");e.lab.style.display=on?"":"none";if(on)eg.appendChild(e.el)});
+ sg.innerHTML="";
+ const fp=document.getElementById("flowpanel");
+ fp.innerHTML=`<span class="eyebrow">Flow</span><h3>${fl.n}</h3><ol class="steps">${fl.steps.map(s=>`<li>${s}</li>`).join("")}</ol><div class="tags">${fl.feat.split(", ").map(t=>`<span class="tag">${t}</span>`).join("")}</div>`;
+ if(!fl.nodes.includes(curNode))selectNode(fl.nodes[fl.nodes.length>4?4:0]);}
+function selectNode(k){curNode=k;const n=N[k];for(const j in N)N[j].g.classList.toggle("sel",j===k);
+ document.getElementById("nodepanel").innerHTML=`<span class="eyebrow">${n.z}</span><h3>${n.t}</h3><p style="font-size:.9rem">${n.what}</p><dl class="kv"><dt>Features</dt><dd><div class="tags">${n.f.map(t=>`<span class="tag">${t}</span>`).join("")}</div></dd><dt>Terraform</dt><dd><code>${n.tf}</code></dd><dt>Locally</dt><dd>${n.local}</dd></dl>`}
+const fc=document.getElementById("flowchips");
+F.forEach(f=>{const b=document.createElement("button");b.className="chip";b.dataset.id=f.id;b.textContent=f.n;b.type="button";b.addEventListener("click",()=>selectFlow(f.id));fc.appendChild(b)});
+selectNode(curNode);selectFlow(curFlow);
+// features table
+const cats=["All","Core","Risk","Forecast","AI","Alerts"],cc=document.getElementById("catchips"),tb=document.getElementById("ftable");
+function renderF(cat){tb.innerHTML=FEATS.filter(r=>cat==="All"||r[5]===cat).map(r=>`<tr><td class="id">${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td><span class="pri ${r[4]}">${r[4]}</span></td></tr>`).join("");
+ cc.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.c===cat))}
+cats.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="chip";b.dataset.c=c;b.textContent=c==="Core"?"Core & data":c==="Alerts"?"Alerts, jobs, reports":c;b.addEventListener("click",()=>renderF(c));cc.appendChild(b)});
+renderF("All");
+document.getElementById("adapters").innerHTML=ADAPT.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td><code>${r[3]}</code></td></tr>`).join("");
+document.getElementById("chain").innerHTML=`<div class="mod" style="padding-top:0"><span class="eyebrow">Module</span><span class="eyebrow">Creates</span><span class="eyebrow">Hands to later modules</span></div>`+CHAIN.map(r=>`<div class="mod"><span class="n">${r[0]}</span><span>${r[1]}</span><span class="o">${r[2]}</span></div>`).join("");
+</script>
+
+</body></html>
