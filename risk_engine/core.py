@@ -25,7 +25,8 @@ def log_returns(prices: pd.DataFrame, as_of, suspect: pd.DataFrame | None = None
     r = np.log(p).diff().iloc[1:]
     gap = (p.index.to_series().diff().dt.days > MAX_GAP_DAYS).iloc[1:].to_numpy()
     if gap.any():
-        r = r.mask(gap[:, None])
+        r = r.copy()
+        r.loc[gap] = np.nan  # whole rows: every series loses the return that spans the hole
     if suspect is not None:
         s = _upto(suspect, as_of).reindex(index=r.index, columns=r.columns).fillna(False).astype(bool)
         r = r.mask(s)

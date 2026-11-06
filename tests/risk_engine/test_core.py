@@ -170,3 +170,14 @@ def test_stale_prices_are_not_carried_forward_for_long():
     r = log_returns(px, px.index[-1])
     assert r["A"].iloc[200:205].notna().sum() <= 5 and r["A"].iloc[210:].isna().all()
     assert r["KSE100"].notna().all()
+
+
+def test_long_gap_masking_works_with_many_columns():
+    rng = np.random.default_rng(11)
+    px = prices_from_returns({"KSE100": rng.normal(0, 0.01, 120), "A": rng.normal(0, 0.01, 120), "B": rng.normal(0, 0.01, 120)})
+    idx = px.index.to_list()
+    px.index = [d if i < 60 else d + pd.Timedelta(days=60) for i, d in enumerate(idx)]  # one 60-day hole in the middle
+    from risk_engine import log_returns
+
+    r = log_returns(px, px.index[-1])
+    assert r.shape == (120, 3) and int(r.isna().any(axis=1).sum()) == 1  # exactly the one return across the hole is dropped
