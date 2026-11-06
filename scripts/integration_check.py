@@ -41,7 +41,7 @@ def call(path, t=None, method="GET", body=None, raw=False, headers=None, timeout
         try:
             return e.code, json.loads(b or b"{}")
         except ValueError:
-            return e.code, b
+            return e.code, {"_raw": b[:200].decode("utf-8", "replace")}
 
 
 def check(name, ok, detail=""):
