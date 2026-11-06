@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import get_settings
 from .db import dispose_engine
 from .errors import install_handlers
-from .routers import admin, jobs, limits, loadtest, meta, portfolios, risk, scenarios
+from .routers import admin, ai, jobs, limits, loadtest, meta, portfolios, risk, scenarios
 
 
 @asynccontextmanager
@@ -25,7 +25,7 @@ def create_app() -> FastAPI:
                        allow_headers=["Authorization", "Content-Type", "X-Loadtest-Key"])
     install_handlers(app)
     api = APIRouter(prefix="/api/v1")
-    for r in (meta, portfolios, risk, scenarios, jobs, limits, admin, loadtest):
+    for r in (meta, portfolios, risk, scenarios, ai, jobs, limits, admin, loadtest):
         api.include_router(r.router)
     app.include_router(api)
     # ALB health check path (spec: GET /healthz) lives at the root, not under /api/v1

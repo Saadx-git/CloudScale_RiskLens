@@ -4,7 +4,10 @@
   bolt <n> <pct> <status>
   tests <total> <breakdown>
 """
-import json, re, sys, datetime
+import datetime
+import json
+import re
+import sys
 from pathlib import Path
 
 D = Path(__file__).resolve().parent.parent / "docs"

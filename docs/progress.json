@@ -1,8 +1,8 @@
 {
-  "updated": "2026-11-06T23:59+05:00",
+  "updated": "2026-11-07T00:09+05:00",
   "tests": {
-    "total": 36,
-    "breakdown": "10 engine + 8 API + 18 Lambda"
+    "total": 37,
+    "breakdown": "10 engine + 9 API + 18 Lambda"
   },
   "bolts": [
     {
@@ -177,9 +177,9 @@
     {
       "n": 6,
       "name": "Compute",
-      "pct": 50,
+      "pct": 85,
       "status": "wip",
-      "note": "ALB, target group, launch template and release zip are in place. The Auto Scaling group was being replaced after a first-run role delay; apply was stopped mid-way, so it is paused until you say go.",
+      "note": "ASG applied: 2 healthy targets, /healthz 200 through the ALB, migrations ran. Still to do: authenticated risk call and the instance-replacement timing test.",
       "modules": [
         {
           "name": "release build + upload",
@@ -193,13 +193,13 @@
         },
         {
           "name": "Auto Scaling group + CPU policy",
-          "status": "wip",
-          "note": "being replaced, paused"
+          "status": "done",
+          "note": "2 healthy targets"
         },
         {
           "name": "healthz via ALB + instance replacement test",
-          "status": "todo",
-          "note": ""
+          "status": "wip",
+          "note": "healthz 200 via ALB; replacement timing test still to run"
         }
       ]
     },
@@ -259,14 +259,19 @@
     {
       "n": 9,
       "name": "Bedrock",
-      "pct": 0,
-      "status": "todo",
-      "note": "What-if parser, narrative, PDF report.",
+      "pct": 40,
+      "status": "wip",
+      "note": "Bedrock service (Haiku 4.5), what-if parser and narrative routes done with tests. PDF report still to do.",
       "modules": [
         {
           "name": "what-if + narrative",
+          "status": "done",
+          "note": "code + tests, fake model locally"
+        },
+        {
+          "name": "live Bedrock call from the app",
           "status": "todo",
-          "note": ""
+          "note": "needs data + deployed release"
         },
         {
           "name": "report pdf",
@@ -368,13 +373,10 @@
     }
   ],
   "waiting": [
-    "Tell me the source of the 3-5 year price history (15 stocks, KSE-100, gold, USD/PKR). Everything ML depends on it.",
-    "Check SageMaker quotas in the console (ml.m5.large training, serverless endpoint). This account only allows Free-Tier instance types.",
-    "Decide scope: cut the P3 features (heatmap, custom stress sliders, PDF report, etc.) or keep trying. I recommend cutting them.",
-    "Say go to finish the Auto Scaling group apply.",
-    "Say whether to pause costly resources while you are away (NAT, RDS, ALB are billing about $0.06/hour).",
-    "Check that your free DNS provider allows NS records (otherwise we demo on the raw CloudFront and ALB names).",
-    "Take a dated screenshot of the AWS Budget."
+    "Give me the price-history source when you have it (ML is paused until then).",
+    "Your free-domain research (steps in my last message).",
+    "Approve a test user in Cognito plus an instance-termination test (a few cents).",
+    "Take the dated Budget screenshot when convenient."
   ],
   "aws": {
     "applied": [
@@ -385,11 +387,10 @@
       "Lambdas x5, S3/SQS triggers, schedule, HTTP API, ALB, launch template (about 29)"
     ],
     "costing": [
-      "NAT instance, RDS db.t4g.micro and the ALB, roughly $0.06/hour together (about $1.4/day). No app servers are running right now."
+      "NAT, RDS, ALB and 2 app servers: about $0.10/hour while running. Pausing app servers, RDS and NAT cuts this to about $0.03/hour."
     ],
     "pending": [
-      "Auto Scaling group replacement (paused)",
-      "ml, cdn, dns, monitoring: Terraform not written"
+      "ml, cdn, dns, monitoring: Terraform not written (ml paused by you)"
     ]
   }
 }

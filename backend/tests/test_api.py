@@ -105,3 +105,18 @@ async def test_data_status_assets_and_opt_in(client, h1):
     r = await client.patch("/api/v1/me", json={"alert_opt_in": True}, headers=h1)
     assert r.json()["alert_opt_in"] is True
     assert (await client.get("/api/v1/regime", headers=h1)).json()["latest"]["regime"]
+
+
+async def test_whatif_and_narrative(client, h1):
+    pid = await make_portfolio(client, h1)
+    r = await client.post(f"/api/v1/portfolios/{pid}/whatif", json={"prompt": "Rupee falls 25% and KSE drops 10%"}, headers=h1)
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["shocks"]["usdpkr_pct"] == 25 and j["shocks"]["kse100_pct"] == -10 and j["assumptions"]
+    assert "pnl" in j["result"]
+    too_long = await client.post(f"/api/v1/portfolios/{pid}/whatif", json={"prompt": "x" * 501}, headers=h1)
+    assert too_long.status_code == 422
+    n1 = await client.post(f"/api/v1/portfolios/{pid}/narrative", headers=h1)
+    assert n1.status_code == 200 and n1.json()["cached"] is False and "Summary" in n1.json()["narrative"]
+    n2 = await client.post(f"/api/v1/portfolios/{pid}/narrative", headers=h1)
+    assert n2.json()["cached"] is True

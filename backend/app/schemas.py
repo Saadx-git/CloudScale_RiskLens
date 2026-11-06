@@ -48,3 +48,20 @@ class ProfilePatch(BaseModel):
 
 class AdminUploadIn(BaseModel):
     date: date
+
+
+class WhatIfIn(BaseModel):
+    prompt: str = Field(min_length=3, max_length=500)
+
+
+class WhatIfOut(BaseModel):
+    """Validates what the model returned before it is allowed anywhere near the engine."""
+
+    kse100_pct: float = Field(ge=-60, le=60)
+    usdpkr_pct: float = Field(ge=-30, le=100)
+    gold_pct: float = Field(ge=-50, le=100)
+    rate_bps: int = Field(ge=-1000, le=1000)
+    sector_pct: dict[str, float] = Field(default_factory=dict)
+    scenario_name: str = Field(max_length=60)
+    assumptions: str = Field(max_length=400)
+    unsupported: str | None = Field(default=None, max_length=300)
