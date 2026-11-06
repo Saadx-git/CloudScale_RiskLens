@@ -16,3 +16,4 @@ dist/
 ml/data/
 data/
 .DS_Store
+infra/envs/*/backend.hcl

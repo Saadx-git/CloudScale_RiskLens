@@ -1,0 +1,2 @@
+bucket  = "risklens-tfstate-<ACCOUNT_ID>"
+profile = "risklens"
