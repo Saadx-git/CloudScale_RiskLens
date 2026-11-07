@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from analysis_worker.handler import process_job
 from market_api.handler import build_summary
@@ -117,3 +119,40 @@ def test_forecast_failure_never_fails_nightly(loaded, monkeypatch):
     monkeypatch.delenv("FORECAST_ENDPOINT", raising=False)
     monkeypatch.delenv("SAGEMAKER_ENDPOINT", raising=False)
     assert run_nightly(loaded, {}, lambda *a: "m", RiskConfig())["forecast"] == {"skipped": True}
+
+
+def _report(conn, narrate):
+    stored = {}
+    job = make_job(conn, "report")
+    process_job(conn, {"job_id": job}, lambda *a: "m", RiskConfig(), put_object=lambda k, b: stored.update({k: b}), narrate=narrate)
+    return next(iter(stored.values()))
+
+
+def test_report_job_full_data_pdf(loaded, tmp_path):
+    import os
+
+    from synthetic import synthetic_prices
+
+    ids = {t: i for i, t in loaded.run("SELECT id, ticker FROM assets")}
+    loaded.run("UPDATE holdings SET avg_cost = 90 WHERE portfolio_id = :p", p=loaded.pid)
+    loaded.run("INSERT INTO scenarios (name, shocks, source) VALUES ('Rupee shock', CAST('{\"usdpkr_pct\": 20}' AS jsonb), 'preset'), "
+               "('Market crash', CAST('{\"kse100_pct\": -20}' AS jsonb), 'preset')")
+    process_job(loaded, {"job_id": make_job(loaded, "stress_all")}, lambda *a: "m", RiskConfig())
+    process_job(loaded, {"job_id": make_job(loaded, "montecarlo")}, lambda *a: "m", RiskConfig(mc_paths=2000))
+    loaded.run("INSERT INTO alert_limits (portfolio_id, metric, threshold) VALUES (:p, 'hhi', 0.01), (:p, 'max_drawdown', 0.9)", p=loaded.pid)
+    lid = loaded.run("SELECT id FROM alert_limits WHERE metric = 'hhi'")[0][0]
+    loaded.run("INSERT INTO alert_events (limit_id, value) VALUES (:l, 0.3)", l=lid)
+    last = float(synthetic_prices().HBL.iloc[-1])
+    for t in ("HBL", "OGDC"):
+        for h, k in ((5, 0.03), (21, 0.07)):
+            loaded.run("INSERT INTO forecasts (asset_id, as_of, horizon_days, p10, p50, p90, model_version) VALUES (:a, '2026-11-05', :h, :lo, :m, :hi, 'xgb-v2')",
+                       a=ids[t], h=h, lo=last * (1 - k), m=last, hi=last * (1 + k))
+    pdf = _report(loaded, lambda s: ("Summary\nFine.\nWhat to watch\nNothing.", 1, 1))
+    assert pdf[:5] == b"%PDF-" and len(re.findall(rb"/Type /Page\b(?!s)", pdf)) >= 6
+    if os.environ.get("REPORT_SAMPLE"):
+        open(os.environ["REPORT_SAMPLE"], "wb").write(pdf)
+
+
+def test_report_job_without_forecasts_stress_or_narrative(loaded):
+    pdf = _report(loaded, lambda s: ("", 0, 0))
+    assert pdf[:5] == b"%PDF-" and len(pdf) > 3000

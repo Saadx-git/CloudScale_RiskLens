@@ -1,13 +1,14 @@
 import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
 import { config } from "./config";
 
-let mgr: UserManager | null = null;
+const mgrs: Record<string, UserManager> = {};
 
-export function manager(): UserManager {
-  if (mgr) return mgr;
+/** "/signup" shares the PKCE params of "/oauth2/authorize"; state lives in sessionStorage so the callback works with either manager. */
+export function manager(page: "login" | "signup" = "login"): UserManager {
+  if (mgrs[page]) return mgrs[page];
   const c = config();
   const base = `https://${c.cognitoDomain}`;
-  mgr = new UserManager({
+  return (mgrs[page] = new UserManager({
     authority: `https://cognito-idp.${c.region}.amazonaws.com/${c.cognitoPoolId}`,
     client_id: c.cognitoClientId,
     redirect_uri: `${window.location.origin}/callback`,
@@ -16,15 +17,15 @@ export function manager(): UserManager {
     userStore: new WebStorageStateStore({ store: window.sessionStorage }),
     metadata: {
       issuer: `https://cognito-idp.${c.region}.amazonaws.com/${c.cognitoPoolId}`,
-      authorization_endpoint: `${base}/oauth2/authorize`,
+      authorization_endpoint: page === "signup" ? `${base}/signup` : `${base}/oauth2/authorize`,
       token_endpoint: `${base}/oauth2/token`,
       userinfo_endpoint: `${base}/oauth2/userInfo`,
     },
-  });
-  return mgr;
+  }));
 }
 
 export const signIn = () => manager().signinRedirect();
+export const signUp = () => manager("signup").signinRedirect();
 
 export async function signOut() {
   const c = config();

@@ -31,7 +31,7 @@ export default function Layout() {
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-4">
       <header className="flex flex-wrap items-center gap-3 py-3">
-        <Link to="/" className="text-lg font-bold text-brand dark:text-brand-dark">RiskLens</Link>
+        <Link to="/" className="flex items-center gap-2 text-lg font-bold text-brand dark:text-brand-dark"><img src="/logo.svg" alt="" className="h-6 w-6" />RiskLens</Link>
         {signedIn && (
           <nav className="flex gap-3 text-sm">
             <NavLink to="/portfolios">Portfolios</NavLink>

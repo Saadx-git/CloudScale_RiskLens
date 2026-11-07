@@ -7,7 +7,7 @@ import traceback
 import pandas as pd
 from shared import db, prices
 
-from risk_engine import Ctx, compute_risk, load_config, monte_carlo_var, regime, stress
+from risk_engine import Ctx, compute_risk, load_config, monte_carlo_var, regime, stress, var_backtest
 
 faulthandler.enable()  # a native crash then prints the Python stack to CloudWatch instead of a silent exit
 
@@ -225,6 +225,93 @@ def bedrock_narrate(summary: dict) -> tuple[str, int, int]:
     return r["output"]["message"]["content"][0]["text"], u.get("inputTokens", 0), u.get("outputTokens", 0)
 
 
+def _fmt_limit(metric: str, v: float) -> str:
+    return f"{v:.2f}%" if metric == "var95_1d_pct" else f"{v * 100:.1f}%" if metric in ("max_drawdown", "single_asset_weight") else f"{v:.3f}"
+
+
+def report_extras(conn, job: dict, risk: dict, px, suspect, meta, holdings: dict, cfg) -> dict:
+    """Everything the PDF shows beyond the snapshot. Each part is optional: a failure leaves it out, never fails the report."""
+    from pathlib import Path
+
+    x: dict = {}
+    pid, as_of = job["portfolio_id"], pd.Timestamp(risk["as_of"])
+
+    def part(name, fn):
+        try:
+            x[name] = fn()
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+
+    def hold():
+        names = {r["ticker"]: r for r in db.rows(conn, """SELECT a.ticker, a.name, a.sector, h.avg_cost FROM holdings h
+            JOIN assets a ON a.id = h.asset_id WHERE h.portfolio_id = :p""", p=pid)}
+        out = []
+        for t, q in holdings.items():
+            price = float(px[t].ffill().loc[:as_of].iloc[-1])
+            cost = float(names[t]["avg_cost"]) if names[t]["avg_cost"] is not None else None
+            rc = risk["risk_contribution"].get(t, {})
+            out.append({"ticker": t, "name": names[t]["name"], "sector": names[t]["sector"] or meta.get(t, {}).get("asset_class"),
+                        "qty": q, "avg_cost": cost, "price": price, "value": price * q, "weight": risk["allocation"]["ticker"].get(t, 0.0),
+                        "pnl": (price - cost) * q if cost else None, "pnl_pct": (price / cost - 1) * 100 if cost else None,
+                        "risk_share": rc.get("risk_share")})
+        return sorted(out, key=lambda h: -h["value"])
+
+    def history():
+        v = (px[list(holdings)].loc[:as_of].ffill().tail(cfg.lookback_days + 1) * pd.Series(holdings)).sum(axis=1)
+        return [(str(d.date()), float(val)) for d, val in v.items()]
+
+    def stress_latest():
+        rows = db.rows(conn, """SELECT DISTINCT ON (sr.scenario_id) sc.name, sr.pnl, sr.pnl_pct, sr.by_asset FROM stress_results sr
+            JOIN scenarios sc ON sc.id = sr.scenario_id WHERE sr.portfolio_id = :p ORDER BY sr.scenario_id, sr.run_at DESC""", p=pid)
+        return [{**r, "pnl": float(r["pnl"]), "pnl_pct": float(r["pnl_pct"])} for r in rows]
+
+    def alerts():
+        snap = snapshot_values(risk)
+        limits = []
+        for lim in db.rows(conn, "SELECT id, metric, threshold FROM alert_limits WHERE portfolio_id = :p AND active ORDER BY id", p=pid):
+            getter, breached, label = LIMIT_METRICS[lim["metric"]]
+            val, thr = float(getter(snap)), float(lim["threshold"])
+            limits.append({"label": label, "threshold": _fmt_limit(lim["metric"], thr), "value": _fmt_limit(lim["metric"], val),
+                           "breached": bool(breached(val, thr))})
+        events = db.rows(conn, """SELECT e.value, e.sent_at, l.metric FROM alert_events e JOIN alert_limits l ON l.id = e.limit_id
+            WHERE l.portfolio_id = :p ORDER BY e.sent_at DESC LIMIT 10""", p=pid)
+        pkt = pd.Timedelta(hours=5)
+        return {"limits": limits, "events": [{"when": f"{pd.Timestamp(e['sent_at']).tz_localize(None) + pkt:%d %b %Y %H:%M}",
+                                              "label": LIMIT_METRICS[e["metric"]][2], "value": _fmt_limit(e["metric"], float(e["value"]))}
+                                             for e in events]}
+
+    def forecasts():
+        rows = db.rows(conn, """SELECT DISTINCT ON (a.ticker, f.horizon_days) a.ticker, f.horizon_days, f.p10, f.p50, f.p90, f.model_version
+            FROM forecasts f JOIN assets a ON a.id = f.asset_id WHERE a.ticker = ANY(CAST(:t AS text[]))
+            ORDER BY a.ticker, f.horizon_days, f.as_of DESC, f.created_at DESC""", t=list(holdings))
+        by: dict = {}
+        for r in rows:
+            d = by.setdefault(r["ticker"], {"ticker": r["ticker"], "model_version": r["model_version"],
+                                            "last": float(px[r["ticker"]].ffill().loc[:as_of].iloc[-1])})
+            d[int(r["horizon_days"])] = {k: float(r[k]) for k in ("p10", "p50", "p90")}
+        return [by[t] for t in holdings if t in by]
+
+    def evaluation():
+        from ml import features
+
+        return json.loads((Path(features.__file__).parent / "artifacts" / "eval.json").read_text())
+
+    def coverage():
+        idx = px[list(holdings)].dropna(how="all").index
+        return {"start": str(idx[0].date()), "end": str(as_of.date()), "n_days": len(idx[idx <= as_of])}
+
+    part("owner_email", lambda: db.rows(conn, "SELECT email FROM users WHERE id = :u", u=job["user_id"])[0]["email"])
+    part("holdings", hold)
+    part("history", history)
+    part("stress", stress_latest)
+    part("alerts", alerts)
+    part("forecasts", forecasts)
+    part("eval", evaluation)
+    part("coverage", coverage)
+    part("backtest", lambda: var_backtest(Ctx(holdings, px, as_of, cfg, suspect, meta)))
+    return x
+
+
 def run_report(conn, job: dict, cfg, put_object, narrate, publish) -> dict:
     from shared.report_pdf import build_pdf
 
@@ -251,7 +338,7 @@ def run_report(conn, job: dict, cfg, put_object, narrate, publish) -> dict:
         conn.run("INSERT INTO ai_reports (snapshot_id, model_id, narrative, input_tokens, output_tokens) VALUES (:s, 'bedrock', :n, :i, :o)",
                  s=snap["id"], n=narrative, i=tin, o=tout)
     name = db.rows(conn, "SELECT name FROM portfolios WHERE id = :p", p=job["portfolio_id"])[0]["name"]
-    pdf = build_pdf(name, risk, stress_rows, narrative, mc)
+    pdf = build_pdf(name, risk, stress_rows, narrative, mc, report_extras(conn, job, risk, px, suspect, meta, holdings, cfg))
     key = f"reports/{job['user_id']}/{job['id']}.pdf"
     put_object(key, pdf)
     conn.run("UPDATE jobs SET s3_key = :k WHERE id = :j", k=key, j=job["id"])

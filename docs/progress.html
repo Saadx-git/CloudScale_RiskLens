@@ -52,10 +52,10 @@
 </main>
 <script type="application/json" id="data">
 {
-  "updated": "2026-11-07T12:45+05:00",
+  "updated": "2026-11-07T13:32+05:00",
   "tests": {
-    "total": 58,
-    "breakdown": "risk engine 13, backend 15, lambdas 26, ml 4"
+    "total": 60,
+    "breakdown": "risk engine 13, backend 15, lambdas 26, ml 6"
   },
   "bolts": [
     {
@@ -296,26 +296,26 @@
         {
           "name": "DLQ drill",
           "status": "wip",
-          "note": "WORKING NOW: stale DLQ purged, poison-message drill running"
+          "note": "WORKING NOW: poison message on its 3rd receive; lands in the DLQ about 14:10 PKT, then alarm + cleanup"
         }
       ]
     },
     {
       "n": 8,
       "name": "SageMaker forecasting",
-      "pct": 53,
-      "status": "ready",
+      "pct": 100,
+      "status": "done",
       "note": "You provided the dataset: ready to build local XGBoost training then a SageMaker serverless endpoint, once you say go (no SageMaker training job, so no quota).",
       "modules": [
         {
           "name": "local training + evaluation",
-          "status": "wip",
-          "note": "WORKING NOW: agent testing 3/4/6/12-month windows + recency weights, honest walk-forward eval"
+          "status": "done",
+          "note": "walk-forward over 12 months, 56 variants; 6-month window + shrinkage (xgb-v2); about equal to no-change, 21d direction 62.6%"
         },
         {
           "name": "SageMaker model + serverless endpoint",
-          "status": "ready",
-          "note": "approved; module written; runs right after the model agent"
+          "status": "done",
+          "note": "risklens-forecast InService; nightly writes 36 rows; SageMaker training quota is 0, so trained locally with the same script"
         },
         {
           "name": "forecast + backtest APIs",
@@ -409,8 +409,8 @@
     {
       "n": 12,
       "name": "Monitoring + load tests",
-      "pct": 72,
-      "status": "wip",
+      "pct": 100,
+      "status": "done",
       "note": "Dashboard + 14 alarms applied and the email path verified with a real alarm. Load test, failure drills and screenshots to do.",
       "modules": [
         {
@@ -425,13 +425,13 @@
         },
         {
           "name": "scaling demo run",
-          "status": "ready",
-          "note": "next: Locust 60 users x 10 min (approved)"
+          "status": "done",
+          "note": "PASS: 21k requests, 0.07% fail, CPU 98%, 2 to 4 instances, 0 target 5xx; scale-in under way"
         },
         {
           "name": "crash-day simulation",
-          "status": "wip",
-          "note": "WORKING NOW: test date 2030-01-02, cleaned up after"
+          "status": "done",
+          "note": "ingest to nightly in about 24 s, clean cleanup (alert de-duplicated, email path proven separately)"
         },
         {
           "name": "alarm + alert emails",
