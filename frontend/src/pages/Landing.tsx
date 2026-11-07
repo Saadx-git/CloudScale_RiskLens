@@ -105,10 +105,10 @@ export default function Landing() {
     );
 
   return (
-    <div className="mx-auto max-w-6xl overflow-x-clip px-4 pb-8">
+    <div className="w-full overflow-x-clip px-4 pb-8 sm:px-8 xl:px-14">
       {toast && <div role="status" className="mt-3 rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-center text-sm text-up">{toast}</div>}
       {/* the only nav on this page */}
-      <nav aria-label="Page sections" className="sticky top-0 z-30 -mx-4 border-b border-line bg-bg/95 px-4 py-2">
+      <nav aria-label="Page sections" className="sticky top-0 z-30 -mx-4 border-b border-line bg-bg/95 px-4 py-2 sm:-mx-8 sm:px-8 xl:-mx-14 xl:px-14">
         <motion.div style={{ scaleX: scrollYProgress }} className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-gradient-to-r from-brand to-cyan-300" aria-hidden="true" />
         <div className="flex items-center gap-4 text-sm">
           <a href="#top" onClick={go("top")} className="flex items-center gap-2 text-lg font-bold text-brand"><Logo className="h-7 w-7" />RiskLens</a>
@@ -134,10 +134,10 @@ export default function Landing() {
         <motion.div style={{ y: glowY, willChange: "transform" }} className="pointer-events-none absolute -left-40 -top-24 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(47,192,166,.22),transparent_65%)]" aria-hidden="true" />
         <motion.div style={{ y: glowY, willChange: "transform" }} className="pointer-events-none absolute -right-32 top-10 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(56,189,248,.16),transparent_65%)]" aria-hidden="true" />
         <div className="grid-bg pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" aria-hidden="true" />
-        <div className="relative grid items-center gap-10 lg:grid-cols-2">
+        <div className="relative mx-auto grid max-w-[1600px] items-center gap-10 lg:grid-cols-2 xl:gap-16">
           <motion.div className="space-y-5" initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
             <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-medium text-brand"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />Free risk analytics for Pakistan Stock Exchange investors</span>
-            <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight md:text-6xl">
+            <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight md:text-6xl xl:text-7xl">
               See the risk in your PSX portfolio{" "}
               <span className="animate-drift bg-gradient-to-r from-[#2fc0a6] via-cyan-300 to-[#2fc0a6] bg-[length:200%_100%] bg-clip-text text-transparent">before the market shows it to you.</span>
             </h1>
@@ -150,7 +150,7 @@ export default function Landing() {
               className="rounded-2xl border border-[#2a3c58] bg-surface/60 p-2 shadow-[0_30px_80px_-20px_rgba(47,192,166,.35)]"><DashboardMock /></motion.div>
           </motion.div>
         </div>
-        <div className="relative mt-12 border-t border-line pt-6 text-sm text-slate-300">
+        <div className="relative mx-auto mt-12 max-w-[1600px] border-t border-line pt-6 text-sm text-slate-300">
           <p className={`mb-2 text-xs ${SOFT}`}>Built on AWS</p>
           <ul className="flex flex-wrap gap-2">{STACK.map((s) => <li key={s} className="rounded-full border border-line bg-white/5 px-3 py-1 text-xs">{s}</li>)}</ul>
           <p className="mt-3">10 years of PSX data: 15 blue-chip stocks, the KSE-100, gold and USD/PKR.</p>
@@ -158,7 +158,7 @@ export default function Landing() {
       </section>
 
       {/* live market */}
-      <section aria-label="Market today" className="grid gap-4 py-6 md:grid-cols-[1fr_2fr] md:items-center">
+      <section aria-label="Market today" className="mx-auto grid max-w-[1500px] gap-4 py-6 md:grid-cols-[1fr_2fr] md:items-center">
         <Reveal>
           <h2 className="text-xl font-bold">The market, right now</h2>
           <p className={`mt-1 text-sm ${SOFT}`}>This card is public and live: the same data RiskLens uses for its regime label. Sign in to see how it touches your own holdings.</p>
@@ -187,7 +187,7 @@ export default function Landing() {
       <section id="story" className={SECTION} aria-labelledby="story-h">
         <Head eyebrow="A story you may recognise" title="Meet Ayesha" sub="Ayesha is a fictional investor. Her situation is a common one." />
         <h2 id="story-h" className="sr-only">Meet Ayesha</h2>
-        <ol className="mx-auto max-w-5xl space-y-14">
+        <ol className="mx-auto max-w-[1500px] space-y-14">
           {STORY.map((c, i) => (
             <li key={c.n} className={`grid items-center gap-8 md:grid-cols-2 ${i % 2 ? "md:[&>div:first-child]:order-2" : ""}`}>
               <ScrollSlide className="space-y-3" from={i % 2 ? "right" : "left"}>
@@ -209,7 +209,7 @@ export default function Landing() {
       <section className={SECTION} aria-labelledby="pains-h">
         <Head eyebrow="Problem to solution" title="Six worries every PSX investor has" sub="And the RiskLens feature built for each." />
         <h2 id="pains-h" className="sr-only">Problems and solutions</h2>
-        <ul className="mx-auto grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mx-auto grid max-w-[1500px] gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {PAINS.map(([p, s, ic], i) => (
             <li key={p}><ScrollSlide from={i % 2 ? "right" : "left"} className="h-full"><div className={`${CARD} h-full`}>
               <IconBadge name={ic} />
@@ -224,7 +224,7 @@ export default function Landing() {
       <section id="features" className={SECTION} aria-labelledby="feat-h">
         <Head eyebrow="Features" title="Everything you need to understand your risk" sub="Built for end-of-day PSX data and the way Pakistani retail investors hold stocks." />
         <h2 id="feat-h" className="sr-only">Features</h2>
-        <ul className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mx-auto grid max-w-[1500px] gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f, i) => (
             <li key={f.id}><ScrollSlide from={i % 2 ? "right" : "left"} className="h-full"><div className={`${CARD} h-full`}>
               <IconBadge name={f.icon} />
@@ -242,7 +242,7 @@ export default function Landing() {
       <section id="how" className={SECTION} aria-labelledby="how-h">
         <Head eyebrow="How it works" title="From CSV to clarity in three steps" />
         <h2 id="how-h" className="sr-only">How it works</h2>
-        <ol className="mx-auto grid max-w-4xl gap-4 md:grid-cols-3">
+        <ol className="mx-auto grid max-w-[1500px] gap-5 md:grid-cols-3">
           {STEPS.map(([t, d, ic], i) => (
             <li key={t}><ScrollSlide from={i % 2 ? "right" : "left"} className="h-full"><div className={`${CARD} h-full text-center`}>
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-brand ring-1 ring-brand/30"><Icon d={ICONS[ic]} /></div>
@@ -252,7 +252,7 @@ export default function Landing() {
             </div></ScrollSlide></li>
           ))}
         </ol>
-        <Reveal className="mx-auto mt-10 max-w-4xl">
+        <Reveal className="mx-auto mt-10 max-w-[1500px]">
           <div className="rounded-2xl border border-line bg-raised p-5 text-slate-300">
             <h3 className="font-semibold text-white">Under the hood</h3>
             <p className="mt-1 text-sm">A React app served from CloudFront talks to a FastAPI backend on an Application Load Balancer with Auto Scaling, backed by RDS PostgreSQL. A scheduled Lambda loads end-of-day prices, SQS queues the heavy jobs (nightly recompute, Monte Carlo), SageMaker serves the XGBoost forecasts, and Bedrock powers the what-if and narrative. The risk engine is plain numpy and pandas, covered by unit tests.</p>
@@ -263,7 +263,7 @@ export default function Landing() {
 
       {/* 6. numbers */}
       <section aria-label="RiskLens in numbers" className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-r from-raised via-[#0d2a30] to-raised px-5 py-10 md:px-10">
-        <ul className="relative mx-auto grid max-w-5xl grid-cols-2 gap-6 text-center md:grid-cols-3 lg:grid-cols-6">
+        <ul className="relative mx-auto grid max-w-[1500px] grid-cols-2 gap-6 text-center md:grid-cols-3 lg:grid-cols-6">
           {STATS.map(([n, l]) => <li key={l}><div className="num text-3xl font-bold text-brand"><Stat n={n} /></div><div className="mt-1 text-xs text-slate-300">{l}</div></li>)}
         </ul>
       </section>
@@ -272,7 +272,7 @@ export default function Landing() {
       <section id="faq" className={SECTION} aria-labelledby="faq-h">
         <Head eyebrow="FAQ" title="Questions you may have" />
         <h2 id="faq-h" className="sr-only">Frequently asked questions</h2>
-        <div className="mx-auto max-w-3xl space-y-3">
+        <div className="mx-auto max-w-5xl space-y-3">
           {FAQ.map(([q, a], i) => (
             <Reveal key={q} delay={i * 0.04}>
               <details className={`group ${GLASS} px-4 py-3 open:border-[#2c4a63]`}>
