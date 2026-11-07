@@ -78,3 +78,13 @@ def test_holdings_csv_replaces_in_one_transaction_and_updates_job(conn):
     assert json.loads(json.dumps(conn.run("SELECT status FROM jobs WHERE id = :j", j=jid)[0][0])) == "failed"
     stranger = csv_process(conn, f"uploads/{pid}/{pid}/x.csv", None, 50, "ticker,quantity,avg_cost\nHBL,1,1\n")
     assert stranger["status"] == "failed"
+
+
+def test_market_api_returns_503_when_db_unreachable(monkeypatch):
+    from market_api import handler as m
+
+    def boom():
+        raise OSError("db down")
+    monkeypatch.setattr(m.db, "connect", boom)
+    r = m.handler({}, None)
+    assert r["statusCode"] == 503 and "market_unavailable" in r["body"]

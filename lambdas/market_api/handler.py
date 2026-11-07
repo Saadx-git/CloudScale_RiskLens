@@ -27,7 +27,12 @@ def build_summary(conn) -> dict:
 
 
 def handler(event, context):
-    conn = db.connect()
+    try:
+        conn = db.connect()
+    except Exception as e:  # noqa: BLE001 - DB paused or unreachable: a public card should degrade, not crash
+        print("market-api: database unavailable:", repr(e))
+        return {"statusCode": 503, "headers": {"Content-Type": "application/json", "Cache-Control": "no-store"},
+                "body": json.dumps({"error": {"code": "market_unavailable", "message": "Market data is temporarily unavailable"}})}
     try:
         body = build_summary(conn)
     finally:

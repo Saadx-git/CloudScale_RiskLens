@@ -133,3 +133,10 @@ module "monitoring" {
   rds_id         = module.database.identifier
   ops_topic_arn  = module.messaging.ops_topic_arn
 }
+
+module "ml" {
+  count              = var.forecast_model_data_url == "" ? 0 : 1
+  source             = "../../modules/ml"
+  model_data_url     = var.forecast_model_data_url
+  execution_role_arn = module.iam.sagemaker_role_arn
+}

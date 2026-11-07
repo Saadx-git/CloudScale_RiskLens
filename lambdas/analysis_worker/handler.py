@@ -66,7 +66,81 @@ def check_alerts(conn, portfolio_id, user_id, snap: dict, publish) -> list[dict]
     return sent
 
 
-def run_nightly(conn, params: dict, publish, cfg) -> dict:
+def _sagemaker_invoke(csv_body: str) -> list[float]:
+    import re
+
+    import boto3
+
+    r = boto3.client("sagemaker-runtime").invoke_endpoint(EndpointName=os.environ["FORECAST_ENDPOINT"], ContentType="text/csv", Body=csv_body)
+    return [float(x) for x in re.split(r"[,\s]+", r["Body"].read().decode().strip()) if x]  # newline- or comma-separated
+
+
+def run_forecast(conn, px: pd.DataFrame, as_of, invoke, feats=None, meta=None) -> int:
+    """C1: one endpoint call (18 series x 2 horizons) -> upsert forecasts. Returns rows written."""
+    import numpy as np
+
+    if feats is None:
+        from ml import features as feats
+    if meta is None:
+        from pathlib import Path
+
+        meta = json.loads((Path(feats.__file__).parent / "artifacts" / "forecast_meta.json").read_text())
+
+    def z(name, h):
+        try:
+            return float(meta[name][str(h)])
+        except (KeyError, TypeError):
+            return float(meta["bands"][str(h)][name])
+
+    vol = db.rows(conn, "SELECT a.ticker, p.date, p.volume FROM prices p JOIN assets a ON a.id = p.asset_id WHERE p.volume IS NOT NULL")
+    volume = None
+    if vol:
+        v = pd.DataFrame(vol)
+        v["volume"] = v["volume"].astype(float)
+        days = sorted(v["date"].unique())
+        v["day"] = v["date"].map({d: i for i, d in enumerate(days)})
+        volume = v.pivot(index="day", columns="ticker", values="volume").sort_index()
+        volume.index = prices._date_index(days)
+    rows = feats.inference_rows(px, as_of, volume)
+    r = invoke(feats.to_csv_lines(rows))
+    if len(r) != len(rows):
+        raise ValueError(f"expected {len(rows)} predictions, got {len(r)}")
+    ids = {x["ticker"]: x["id"] for x in db.rows(conn, "SELECT id, ticker FROM assets")}
+    version = str(meta.get("model_version") or "xgb-v1")
+    n = 0
+    for (series, h), pred, close, v21 in zip(rows.index, r, rows["close"], rows["vol_21"]):
+        sd = float(v21) * float(np.sqrt(h / 252))
+        conn.run("""INSERT INTO forecasts (asset_id, as_of, horizon_days, p10, p50, p90, model_version)
+                    VALUES (:a, :d, :h, :p10, :p50, :p90, :v)
+                    ON CONFLICT (asset_id, as_of, horizon_days, model_version) DO UPDATE SET
+                    p10 = EXCLUDED.p10, p50 = EXCLUDED.p50, p90 = EXCLUDED.p90, created_at = now()""",
+                 a=ids[series], d=pd.Timestamp(as_of).date(), h=int(h), v=version,
+                 p10=float(close * np.exp(pred + z("z10", h) * sd)), p50=float(close * np.exp(pred)),
+                 p90=float(close * np.exp(pred + z("z90", h) * sd)))
+        n += 1
+    return n
+
+
+def forecast_step(conn, px, as_of, invoke=None, feats=None, meta=None) -> dict:
+    """Never raises: a forecast failure must not fail the nightly job (logged + ForecastFailures metric)."""
+    if invoke is None:
+        if not os.environ.get("FORECAST_ENDPOINT"):
+            return {"skipped": True}
+        invoke = _sagemaker_invoke
+    try:
+        return {"rows": run_forecast(conn, px, as_of, invoke, feats, meta)}
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        try:
+            import boto3
+
+            boto3.client("cloudwatch").put_metric_data(Namespace="RiskLens", MetricData=[{"MetricName": "ForecastFailures", "Value": 1, "Unit": "Count"}])
+        except Exception:  # noqa: BLE001
+            pass
+        return {"error": f"{type(e).__name__}: {e}"[:300]}
+
+
+def run_nightly(conn, params: dict, publish, cfg, invoke=None, feats=None, fmeta=None) -> dict:
     px, suspect, meta = prices.load_matrix(conn)
     as_of = pd.Timestamp(params.get("as_of") or px.index[-1])
     out = {"as_of": str(as_of.date()), "snapshots": 0, "alerts": 0, "errors": []}
@@ -76,7 +150,6 @@ def run_nightly(conn, params: dict, publish, cfg) -> dict:
                 thresholds = EXCLUDED.thresholds""",
              d=as_of.date(), r=reg["regime"], v=reg["kse_vol_20"], t=db.jdump(reg["thresholds"]))
     out["regime"] = reg["regime"]
-    # forecast step (C1) is added in bolt 8 once the SageMaker endpoint exists
     for p in db.rows(conn, "SELECT DISTINCT p.id, p.user_id FROM portfolios p JOIN holdings h ON h.portfolio_id = p.id"):
         try:
             holdings = prices.load_holdings(conn, p["id"])
@@ -86,6 +159,7 @@ def run_nightly(conn, params: dict, publish, cfg) -> dict:
             out["alerts"] += len(check_alerts(conn, p["id"], p["user_id"], snapshot_values(r), publish))
         except ValueError as e:  # e.g. not enough history for this portfolio
             out["errors"].append(f"{p['id']}: {e}")
+    out["forecast"] = forecast_step(conn, px, as_of, invoke, feats, fmeta)  # last, so it can never block snapshots/alerts
     return out
 
 

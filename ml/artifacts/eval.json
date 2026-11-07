@@ -1,0 +1,42 @@
+{
+  "5": {
+    "n": 4151,
+    "model": {
+      "mae": 0.03136515398200952,
+      "rmse": 0.04301861881576422,
+      "direction_accuracy": 0.478679836184052
+    },
+    "baseline_zero": {
+      "mae": 0.028338198616869772,
+      "rmse": 0.03947575568741795,
+      "direction_accuracy": null
+    },
+    "baseline_mean_drift": {
+      "mae": 0.028654510798897977,
+      "rmse": 0.03955303324234806,
+      "direction_accuracy": 0.4654300168634064
+    },
+    "band_coverage_10_90": 0.799807275355336,
+    "mean_drift": 0.002509781103155817
+  },
+  "21": {
+    "n": 3863,
+    "model": {
+      "mae": 0.06280809907336868,
+      "rmse": 0.08405322448935167,
+      "direction_accuracy": 0.5260160497023039
+    },
+    "baseline_zero": {
+      "mae": 0.062347623872893145,
+      "rmse": 0.08415709685442412,
+      "direction_accuracy": null
+    },
+    "baseline_mean_drift": {
+      "mae": 0.06403664269488647,
+      "rmse": 0.08515432557822773,
+      "direction_accuracy": 0.4457675381827595
+    },
+    "band_coverage_10_90": 0.799637587367331,
+    "mean_drift": 0.009958395065044881
+  }
+}

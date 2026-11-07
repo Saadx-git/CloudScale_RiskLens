@@ -29,7 +29,8 @@ Private subnets reach AWS APIs through a NAT *instance*; S3 uses a gateway endpo
 ## Deploy
 `make build-lambdas` -> `make release-backend` -> upload `dist/backend-<sha>.zip` to `s3://risklens-data-<acct>/releases/` ->
 set `release_key` in tfvars -> `terraform plan -out=tfplan` / review / apply. Frontend: `make deploy-frontend`.
-Idle: `make pause` (app servers, RDS, NAT, schedule); `make resume`. The ALB keeps billing (about $0.03/hour).
+Idle: `make pause` (app servers, RDS, NAT, schedule); `make resume` (re-enables the schedule: run `python3 scripts/schedule_state.py DISABLED` after). The ALB keeps billing (about $0.03/hour).
+Operations, alarms and the daily laptop fetch: [docs/RUNBOOK.md](docs/RUNBOOK.md). Drills: `make drill-load`, `make drill-dlq`, `make drill-crash` (add `ARGS=--dry-run` to preview).
 
 ## Data sources
 - PSX Market Watch (`dps.psx.com.pk/market-watch`), daily after close.

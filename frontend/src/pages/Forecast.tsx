@@ -21,11 +21,13 @@ export default function Forecast() {
             <tbody>{d.holdings.map((x: any) => <tr key={x.ticker}><td>{x.ticker}</td><td>{num(x.last)}</td><td>{num(x.p10)}</td><td>{num(x.p50)}</td><td>{num(x.p90)}</td><td>{num((x.p50 / x.last - 1) * 100, 1)}%</td></tr>)}</tbody></table>)}</Async>
       </Panel>
       <Panel title="Portfolio value range (approximation)">
+        <p className="mb-2 text-xs text-ink-soft dark:text-slate-400">Approximation: median = sum of quantity x likely price; the band comes from portfolio volatility scaled by the model's validation error percentiles, not from a separate portfolio model.</p>
         <Async q={fc}>{(d: any) => d.fan ? <Fan data={[{ x: "today", p10: d.fan.today, p50: d.fan.today, p90: d.fan.today }, { x: `+${h}d`, p10: d.fan.p10, p50: d.fan.p50, p90: d.fan.p90 }]} /> : <p className="text-sm">No fan available.</p>}</Async>
       </Panel>
       <Panel title="How good is the model?">
-        <Async q={ev}>{(e: any) => <table className="t"><thead><tr><th>Horizon</th><th>Model MAE</th><th>"No change" MAE</th><th>Direction right</th><th>Band coverage</th></tr></thead>
-          <tbody>{Object.entries(e.metrics.horizons ?? {}).map(([k, m]: any) => <tr key={k}><td>{k} days</td><td>{num(m.mae, 4)}</td><td>{num(m.baseline_zero_mae, 4)}</td><td>{num(m.direction_accuracy * 100, 0)}%</td><td>{num(m.band_coverage * 100, 0)}%</td></tr>)}</tbody></table>}</Async>
+        <p className="mb-2 text-xs text-ink-soft dark:text-slate-400">Measured on data the model never saw. Lower MAE is better; band coverage should be near 80%.</p>
+        <Async q={ev}>{(e: any) => <table className="t"><thead><tr><th>Horizon</th><th>Model MAE</th><th>"No change" MAE</th><th>"Average drift" MAE</th><th>Direction right</th><th>Band coverage</th></tr></thead>
+          <tbody>{Object.entries(e.metrics.horizons ?? {}).map(([k, m]: any) => <tr key={k}><td>{k} days</td><td>{num(m.mae, 4)}</td><td>{num(m.baseline_zero_mae, 4)}</td><td>{num(m.baseline_mean_mae, 4)}</td><td>{num(m.direction_accuracy * 100, 0)}%</td><td>{num(m.band_coverage * 100, 0)}%</td></tr>)}</tbody></table>}</Async>
       </Panel>
       <Disclaimer />
     </div>

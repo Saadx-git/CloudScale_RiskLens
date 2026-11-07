@@ -10,8 +10,10 @@ export default function Backtest() {
   const pfs = useQuery({ queryKey: ["portfolios"], queryFn: () => api("/portfolios") });
   const [ticker, setTicker] = useState("HBL");
   const [date, setDate] = useState("");
+  const ev = useQuery({ queryKey: ["eval"], queryFn: () => api("/forecasts/evaluation"), retry: false });
+  const vp = ev.data?.validation;
   const [pid, setPid] = useState("");
-  const bt = useMutation({ mutationFn: () => api(`/forecasts/backtest?ticker=${ticker}&date=${date}`) });
+  const bt = useMutation({ mutationFn: () => api(`/forecasts/backtest?series=${ticker}&date=${date}`) });
   const vb = useQuery({ queryKey: ["varbt", pid], enabled: !!pid, queryFn: () => api(`/portfolios/${pid}/var-backtest`) });
   return (
     <div className="space-y-4 py-4">
@@ -19,12 +21,12 @@ export default function Backtest() {
       <Panel title="Time travel: forecast at a past date vs what happened">
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">Stock<select id="bt-ticker" className="input" value={ticker} onChange={(e) => setTicker(e.target.value)}>{assets.data?.map((a: any) => <option key={a.ticker}>{a.ticker}</option>)}</select></label>
-          <label className="text-sm">Date (validation period only)<input id="bt-date" className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <label className="text-sm">Date (validation period only{vp ? `: ${vp.start} to ${vp.end}` : ""})<input id="bt-date" className="input" type="date" min={vp?.start} max={vp?.end} value={date} onChange={(e) => setDate(e.target.value)} /></label>
           <button className="btn" disabled={!date || bt.isPending} onClick={() => bt.mutate()}>{bt.isPending ? "Model warming up..." : "Compare"}</button>
         </div>
         {bt.error && <div className="mt-3"><ErrorBox error={bt.error} /></div>}
-        {bt.data && <table className="t mt-3"><thead><tr><th>Horizon</th><th>Low</th><th>Likely</th><th>High</th><th>Actual</th><th>Inside range?</th></tr></thead>
-          <tbody>{Object.entries(bt.data.forecasts).map(([h, f]: any) => <tr key={h}><td>{h} days</td><td>{num(f.p10)}</td><td>{num(f.p50)}</td><td>{num(f.p90)}</td><td>{num(f.realized)}</td><td>{f.realized >= f.p10 && f.realized <= f.p90 ? "Yes" : "No"}</td></tr>)}</tbody></table>}
+        {bt.data && <table className="t mt-3"><thead><tr><th>Horizon</th><th>Price then</th><th>Low</th><th>Likely</th><th>High</th><th>Actual</th><th>Inside range?</th></tr></thead>
+          <tbody>{Object.entries(bt.data.forecasts).map(([h, f]: any) => <tr key={h}><td>{h} days</td><td>{num(f.last)}</td><td>{num(f.p10)}</td><td>{num(f.p50)}</td><td>{num(f.p90)}</td><td>{f.realized == null ? "not yet known" : num(f.realized)}</td><td>{f.realized == null ? "-" : f.realized >= f.p10 && f.realized <= f.p90 ? "Yes" : "No"}</td></tr>)}</tbody></table>}
       </Panel>
       <Panel title="VaR backtest (Kupiec test)">
         <select id="bt-portfolio" className="input !w-auto" value={pid} onChange={(e) => setPid(e.target.value)}><option value="">Choose a portfolio...</option>{pfs.data?.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>

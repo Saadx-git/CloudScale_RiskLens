@@ -17,6 +17,14 @@ LAMBDAS = {  # name -> (source dir, extra pip packages, include risk_engine)
     "market-api": ("market_api", ["pg8000==1.31.6", "scramp==1.5.0", "python-dateutil==2.9.0.post0"], False),
 }
 
+def copy_ml(dst):
+    """Forecast inference needs only ml/features.py + forecast_meta.json (not the training code)."""
+    (dst / "ml" / "artifacts").mkdir(parents=True)
+    shutil.copy(ROOT / "ml" / "features.py", dst / "ml" / "features.py")
+    for f in ("forecast_meta.json", "eval.json"):
+        if (ROOT / "ml/artifacts" / f).exists():
+            shutil.copy(ROOT / "ml/artifacts" / f, dst / "ml/artifacts" / f)
+
 
 def build(name: str) -> Path:
     src, pkgs, engine = LAMBDAS[name]
@@ -32,6 +40,7 @@ def build(name: str) -> Path:
     if engine:
         shutil.copytree(ROOT / "risk_engine", out / "risk_engine", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(ROOT / "config", out / "config")
+        copy_ml(out)
     DIST.mkdir(exist_ok=True)
     zpath = DIST / f"{name}.zip"
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:

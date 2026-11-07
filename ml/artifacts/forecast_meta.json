@@ -1,0 +1,88 @@
+{
+  "features": [
+    "ret_1",
+    "ret_5",
+    "ret_21",
+    "ret_63",
+    "vol_21",
+    "vol_63",
+    "vol_ratio",
+    "ma50_gap",
+    "ma200_gap",
+    "drawdown_252",
+    "volume_ratio_20",
+    "kse_ret_21",
+    "kse_vol_21",
+    "usdpkr_ret_21",
+    "asset_class_id",
+    "sector_id",
+    "horizon"
+  ],
+  "horizons": [
+    5,
+    21
+  ],
+  "series": [
+    "HBL",
+    "MCB",
+    "MEBL",
+    "OGDC",
+    "PPL",
+    "PSO",
+    "FFC",
+    "EFERT",
+    "LUCK",
+    "DGKC",
+    "HUBC",
+    "SYS",
+    "INDU",
+    "SEARL",
+    "ENGROH",
+    "KSE100",
+    "GOLD",
+    "USDPKR"
+  ],
+  "encodings": {
+    "asset_class_id": {
+      "equity": 0,
+      "index": 1,
+      "commodity": 2,
+      "fx": 3
+    },
+    "sector_id": {
+      "Banks": 0,
+      "Oil & Gas Exploration": 1,
+      "Oil & Gas Marketing": 2,
+      "Fertilizer": 3,
+      "Cement": 4,
+      "Power": 5,
+      "Technology": 6,
+      "Automobile": 7,
+      "Pharmaceuticals": 8,
+      "Holding / Conglomerate": 9,
+      "Index": 10,
+      "Gold": 11,
+      "Currency": 12
+    }
+  },
+  "label": "forward log return ln(P[t+h]/P[t]); first CSV column, headerless",
+  "split": {
+    "train_end": "2025-10-08",
+    "gap_trading_days": 21,
+    "validation_start": "2025-11-06",
+    "validation_end": "2026-11-06"
+  },
+  "rows": {
+    "train": 62855,
+    "validation": 8014
+  },
+  "z10": {
+    "5": -1.747508799622962,
+    "21": -2.115785009972565
+  },
+  "z90": {
+    "5": 1.329010266708054,
+    "21": 1.115768531135221
+  },
+  "z_basis": "in-sample on validation (band coverage is optimistic by construction)"
+}

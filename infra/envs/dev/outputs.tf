@@ -11,3 +11,5 @@ output "cognito_domain" { value = module.auth.domain }
 
 output "site_url" { value = "https://${module.cdn.domain_name}" }
 output "cloudfront_distribution_id" { value = module.cdn.distribution_id }
+
+output "forecast_endpoint" { value = try(module.ml[0].endpoint_name, null) }

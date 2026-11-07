@@ -72,3 +72,47 @@ def test_market_summary(loaded):
     assert s["as_of"] == "2026-11-05" and s["kse100"]["close"] > 0
     assert len(s["top_movers"]["up"]) == 5 and len(s["top_movers"]["down"]) == 5
     assert s["top_movers"]["up"][0]["change_pct"] >= s["top_movers"]["down"][0]["change_pct"]
+
+
+class FakeFeats:
+    """Stand-in for ml/features.py (same contract)."""
+    __file__ = "/nonexistent/features.py"
+
+    @staticmethod
+    def inference_rows(prices, as_of, volume=None):
+        import pandas as pd
+
+        idx = pd.MultiIndex.from_product([["HBL", "GOLD"], (5, 21)], names=["series", "horizon"])
+        return pd.DataFrame({"close": [float(prices.loc[:as_of, s].iloc[-1]) for s, _ in idx], "vol_21": 0.2}, index=idx)
+
+    @staticmethod
+    def to_csv_lines(df):
+        return "\n".join("0" for _ in range(len(df)))
+
+
+FMETA = {"z10": {"5": -1.2, "21": -1.3}, "z90": {"5": 1.2, "21": 1.3}}
+
+
+def test_nightly_forecast_step_upserts(loaded):
+    kw = dict(invoke=lambda body: [0.01] * len(body.splitlines()), feats=FakeFeats, fmeta=FMETA)
+    from analysis_worker.handler import run_nightly
+
+    res = run_nightly(loaded, {}, lambda *a: "m", RiskConfig(), **kw)
+    assert res["forecast"] == {"rows": 4}
+    run_nightly(loaded, {}, lambda *a: "m", RiskConfig(), **kw)  # idempotent
+    assert loaded.run("SELECT count(*) FROM forecasts")[0][0] == 4
+    p10, p50, p90 = loaded.run("""SELECT p10, p50, p90 FROM forecasts f JOIN assets a ON a.id = f.asset_id
+                                  WHERE a.ticker = 'HBL' AND horizon_days = 5""")[0]
+    assert p10 < p50 < p90
+
+
+def test_forecast_failure_never_fails_nightly(loaded, monkeypatch):
+    def boom(body):
+        raise RuntimeError("endpoint down")
+
+    from analysis_worker.handler import run_nightly
+
+    res = run_nightly(loaded, {}, lambda *a: "m", RiskConfig(), invoke=boom, feats=FakeFeats, fmeta=FMETA)
+    assert res["snapshots"] == 1 and "endpoint down" in res["forecast"]["error"]
+    monkeypatch.delenv("FORECAST_ENDPOINT", raising=False)
+    assert run_nightly(loaded, {}, lambda *a: "m", RiskConfig())["forecast"] == {"skipped": True}

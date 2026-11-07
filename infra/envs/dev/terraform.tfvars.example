@@ -1,1 +1,4 @@
 ops_emails = ["you@example.com"]
+
+# s3 URL of the trained model (ml/train.py output or --local upload); empty = no SageMaker endpoint
+# forecast_model_data_url = "s3://risklens-data-<account_id>/ml/forecast/output/<job>/output/model.tar.gz"

@@ -49,3 +49,9 @@ variable "pandas_layer_arn" {
   type    = string
   default = "arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python312-Arm64:29"
 }
+
+variable "forecast_model_data_url" {
+  type        = string
+  default     = ""
+  description = "s3 URL of the trained forecast model.tar.gz. Empty keeps module.ml off (no endpoint)."
+}

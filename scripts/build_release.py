@@ -20,6 +20,11 @@ shutil.copytree(ROOT / "backend/alembic", out / "alembic", ignore=ign)
 shutil.copy(ROOT / "backend/alembic.ini", out / "alembic.ini")
 shutil.copytree(ROOT / "risk_engine", out / "risk_engine", ignore=ign)
 shutil.copytree(ROOT / "config", out / "config")
+(out / "ml" / "artifacts").mkdir(parents=True)  # forecast inference: features.py + meta only
+shutil.copy(ROOT / "ml/features.py", out / "ml/features.py")
+for f in ("forecast_meta.json", "eval.json"):
+    if (ROOT / "ml/artifacts" / f).exists():
+        shutil.copy(ROOT / "ml/artifacts" / f, out / "ml/artifacts" / f)
 (out / "scripts").mkdir()
 (out / "scripts" / "__init__.py").touch()
 shutil.copytree(ROOT / "scripts/seed", out / "scripts/seed", ignore=ign)
