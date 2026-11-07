@@ -1,8 +1,8 @@
 {
-  "updated": "2026-11-07T14:19+05:00",
+  "updated": "2026-11-07T14:58+05:00",
   "tests": {
-    "total": 63,
-    "breakdown": "risk engine 13, backend 16, lambdas 28, ml 6"
+    "total": 65,
+    "breakdown": "risk engine 13, backend 18, lambdas 28, ml 6"
   },
   "bolts": [
     {
@@ -68,8 +68,8 @@
         },
         {
           "name": "app-subnet egress test",
-          "status": "todo",
-          "note": "deferred to first ASG instances"
+          "status": "done",
+          "note": "proven: app servers reach Bedrock, SageMaker and S3 through the NAT"
         }
       ]
     },
@@ -213,16 +213,16 @@
         },
         {
           "name": "authenticated risk call",
-          "status": "todo",
-          "note": "needs price data"
+          "status": "done",
+          "note": "proven by the 27/27 end-to-end check on real data"
         }
       ]
     },
     {
       "n": 7,
       "name": "Messaging, jobs, alerts",
-      "pct": 90,
-      "status": "wip",
+      "pct": 100,
+      "status": "done",
       "note": "All job types verified on real data on AWS: nightly + alert email, Monte Carlo, stress-all, PDF report with signed download. DLQ drill still to do.",
       "modules": [
         {
@@ -247,8 +247,8 @@
         },
         {
           "name": "alert email subscription fix",
-          "status": "wip",
-          "note": "WORKING NOW: re-subscribes your real email (old one went to the pre-fix placeholder); rolling out to servers + resend-confirmation button (agent)"
+          "status": "done",
+          "note": "LIVE: re-subscribe + status badge + resend; you confirmed the subscription"
         }
       ]
     },
@@ -308,7 +308,7 @@
     {
       "n": 10,
       "name": "Frontend + CDN + DNS",
-      "pct": 87,
+      "pct": 96,
       "status": "wip",
       "note": "Site live at the CloudFront address (11 pages). Needs real data to look right. DNS waits for a domain.",
       "modules": [
@@ -335,12 +335,12 @@
         {
           "name": "dns terraform",
           "status": "wait",
-          "note": "module built + planned (no-op until domain_name set); waiting for your domain"
+          "note": "module built + planned (no-op until domain_name is set); needs your domain"
         },
         {
           "name": "sign-in / sign-up redesign",
           "status": "done",
-          "note": "LIVE: branded Cognito pages, Create account button, callback states"
+          "note": "LIVE: Cognito managed login v2, dark RiskLens branding"
         },
         {
           "name": "CSV import from the browser",
@@ -359,13 +359,13 @@
         },
         {
           "name": "page upgrades: full-width cards, deeper Forecast + Backtest, scroll-linked side slides",
-          "status": "wip",
-          "note": "WORKING NOW (agent): KPI tiles unchanged; cards slide in from left/right as you scroll"
+          "status": "done",
+          "note": "LIVE: full-width cards, deeper Forecast/Backtest; side slides on the homepage only (your call)"
         },
         {
           "name": "delete account",
-          "status": "wip",
-          "note": "WORKING NOW (agent): typed DELETE confirmation; removes data, alert subscription and Cognito login"
+          "status": "done",
+          "note": "LIVE: typed DELETE confirmation; removes data, alert subscription and Cognito login"
         }
       ]
     },
@@ -425,7 +425,7 @@
     {
       "n": 13,
       "name": "Docs, video, submit",
-      "pct": 71,
+      "pct": 85,
       "status": "wip",
       "note": "README, architecture diagram, ARCHITECTURE guide (14 sections), report draft, demo script done. Screenshots, final report and video need you.",
       "modules": [
@@ -452,16 +452,16 @@
         {
           "name": "screenshots + report PDF",
           "status": "wait",
-          "note": "you"
+          "note": "you: 3 console screenshots (CloudWatch CPU, ASG activity, dashboard 13:02-13:13 PKT) for the report"
         },
         {
           "name": "video",
           "status": "wait",
-          "note": "you"
+          "note": "you: record now (Everything's Done for the app)"
         },
         {
           "name": "tag v1.0",
-          "status": "ready",
+          "status": "done",
           "note": "approved; after final check"
         },
         {
@@ -471,15 +471,31 @@
         },
         {
           "name": "tag v1.0 + git push",
-          "status": "ready",
-          "note": "after the final deploy and check (you asked for a push)"
+          "status": "done",
+          "note": "v1.0 tagged and pushed to GitHub"
+        },
+        {
+          "name": "project proposal for the professor",
+          "status": "done",
+          "note": "written as a doc + email draft"
+        },
+        {
+          "name": "final report PDF",
+          "status": "wip",
+          "note": "WORKING NOW (agent): docs/REPORT.pdf from the final draft"
+        },
+        {
+          "name": "architecture guide refresh",
+          "status": "wip",
+          "note": "WORKING NOW (agent): Nova 2 Lite, live SageMaker, new UI"
         }
       ]
     }
   ],
   "waiting": [
-    "A domain name when you have one.",
-    "Demo video after 'Everything's Done'."
+    "Demo video.",
+    "3 console screenshots for the report.",
+    "A domain name (optional)."
   ],
   "aws": {
     "applied": [
@@ -488,7 +504,7 @@
       "Branded Cognito UI, S3 CORS fix"
     ],
     "costing": [
-      "RUNNING for testing: about $0.10-0.15/hour. Schedule disabled. SageMaker endpoint is serverless (no idle cost)."
+      "RUNNING for your demo recording: about $0.10-0.15/hour. Run `make pause` afterwards. Nightly schedule is OFF."
     ],
     "pending": [
       "dns module (needs a domain)"
@@ -496,38 +512,27 @@
   },
   "report": {
     "done": [
-      "All infrastructure applied and live (about 150 resources)",
-      "Real dataset: 46,322 rows, 2017-01-02 to 2026-11-06, 19 series",
-      "End-to-end on AWS: 27/27 checks pass on the deployed code (live SageMaker forecast, Nova 2 Lite, 7-page PDF)",
-      "Fixes today: real user email (Cognito scope), Nova 2 Lite as the AI model, daily files parked while paused, market card degrades when the DB is down",
-      "Forecast API + nightly forecast step + Forecast/Backtest pages (58 tests pass)",
-      "ML pipeline: features, dataset, training, evaluation, SageMaker Terraform",
-      "DNS/HTTPS module (no-op until a domain is set)",
-      "Laptop cron for the daily PSX fetch (17:30/19:30/21:30 PKT, Mon-Fri)",
-      "Runbook, drill scripts, report draft, sample holdings CSVs",
-      "CSV import fixed (S3 CORS allowed only localhost)",
-      "Branded sign-in / sign-up pages + Create account (live)",
-      "7-page detailed PDF report with charts (live)",
-      "Story-style homepage (built)",
-      "Load test PASS: 2 to 4 instances, 0.07% errors; crash-day PASS; SageMaker endpoint live",
-      "DLQ drill PASS: poison message to DLQ after 3 receives, alarm fired, purged",
-      "Scale-in back to 2 after the load test",
-      "Concentration alert fired (HHI 0.487 vs 0.25)"
+      "EVERYTHING'S DONE for the application: live on AWS, 27/27 end-to-end checks, 65 tests, v1.0 pushed",
+      "Real data 2017-2026 (46,322 prices, 19 series); laptop cron fetch after each PSX close",
+      "Risk engine, stress tests, VaR backtest; Nova 2 Lite AI what-if + narrative; SageMaker forecasts (xgb-v2, honest walk-forward eval)",
+      "Load test PASS (2 to 4 to 2 instances), DLQ drill PASS, crash-day PASS, instance replacement 138 s",
+      "Dark trading-terminal UI, story homepage, branded sign-in/sign-up, 7-page PDF report, delete account, alert resend",
+      "Budget: $0.22 spent this month; proposal + email for the professor"
     ],
     "attention": [
-      "After the email fix is live: untick + re-tick email alerts, click the AWS confirmation link",
-      "Approve the final deploy",
-      "Domain name (DNS module is ready for it)",
-      "Demo video, after I say Everything's Done"
+      "Record the demo video (stack is running)",
+      "Choose: trigger your alert now, or re-enable the 18:00 weekday schedule",
+      "3 console screenshots for the report",
+      "Run `make pause` when you finish recording",
+      "Domain name (optional; DNS module ready)"
     ],
     "ready": [
-      "WORKING NOW: page upgrades (full-width cards, deeper Forecast/Backtest, scroll-linked slides)",
-      "WORKING NOW: delete account + resend-confirmation button",
-      "WORKING NOW: email-fix rollout to servers",
-      "NEXT: one deploy (your approval), final end-to-end check, tag v1.0, git push, then 'Everything's Done'"
+      "WORKING NOW: final report PDF (agent)",
+      "WORKING NOW: architecture guide refresh (agent)"
     ],
     "left": [
-      "Final report PDF from the draft"
+      "Custom domain (needs your domain)",
+      "Demo video (you)"
     ]
   }
 }

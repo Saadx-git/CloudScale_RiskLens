@@ -91,7 +91,7 @@ add = SECTIONS.append
 
 add("""
 <h1>RiskLens architecture guide</h1>
-<p class="lead">A portfolio risk and forecast lab for Pakistani investors, built on AWS. This guide explains what is deployed, what every service and every Lambda function does, and how a user's click travels through the system. Everything described here is already running in the account (the ML forecast model is the one planned piece and is marked as such).</p>
+<p class="lead">A portfolio risk and forecast lab for Pakistani investors, built on AWS. This guide explains what is deployed, what every service and every Lambda function does, and how a user's click travels through the system. Everything described here is deployed and running in the account as of 7 November 2026, including the SageMaker forecast endpoint.</p>
 <nav class="toc"><a href="#big">1. The big picture</a><a href="#flow">2. One user, start to finish</a><a href="#blocks">3. The building blocks</a><a href="#lambdas">4. The five Lambda functions</a>
 <a href="#daily">5. The daily data pipeline</a><a href="#jobs">6. Background jobs and alerts</a><a href="#ai">7. The AI parts</a><a href="#engine">8. The risk engine</a>
 <a href="#data">9. The database</a><a href="#net">10. Network and security</a><a href="#scale">11. Scaling and failure handling</a><a href="#ops">12. Monitoring and cost</a><a href="#iac">13. How it is built and deployed</a><a href="#limits">14. Trade-offs and known limits</a></nav>
@@ -114,7 +114,7 @@ add(f"""
 {D.request_flow()}
 {steps([
   "<b>The site loads.</b> The browser asks CloudFront for the page. CloudFront serves static files from the <code>frontend</code> S3 bucket and rewrites any address without a file extension to <code>index.html</code>, so the React router can handle <code>/portfolios/123</code>. The app then fetches <code>/config.json</code> (written by Terraform) to learn the Cognito details.",
-  "<b>Sign-in.</b> The app redirects to Cognito's hosted login page using the OAuth <i>authorization code with PKCE</i> flow, so no password ever touches RiskLens code. Cognito sends the browser back with a code, which the app swaps for an access token. Tokens live in the tab's session storage only.",
+  "<b>Sign-in.</b> The app redirects to Cognito's managed login (v2, dark RiskLens branding) using the OAuth <i>authorization code with PKCE</i> flow, so no password ever touches RiskLens code. The requested scope includes <code>aws.cognito.signin.user.admin</code>, so the backend can read the user's email. Cognito sends the browser back with a code, which the app swaps for an access token. Tokens live in the tab's session storage only.",
   "<b>Every API call carries the token</b> in an <code>Authorization: Bearer</code> header. CloudFront forwards <code>/api/*</code> to the load balancer over HTTP inside AWS (this is why the site never makes a blocked 'HTTPS page calls HTTP API' request).",
   "<b>The server checks the token.</b> FastAPI downloads Cognito's public signing keys once, verifies the token signature, issuer, expiry and client, and reads the user's id and groups. The first time it sees a user it creates a row in <code>users</code> (asking Cognito for the email, because access tokens do not carry it).",
   "<b>Ownership is enforced on every route.</b> A portfolio id in the URL only works if the portfolio belongs to the caller; otherwise the API answers 404 as if it did not exist. The <code>admin</code> group unlocks the upload page.",
@@ -141,18 +141,18 @@ add(f"""
 {table(["Service", "What it is here", "Why this choice"], [
  ["CloudFront", "The single public address for the site, <code>/api/*</code> and <code>/reports/*</code>. HTTPS everywhere. A tiny function rewrites page URLs to index.html. Report downloads need a signed URL.", "Gives HTTPS without owning a domain, caches the site globally, and keeps the browser on one origin (no cross-site API calls)."],
  ["S3 (four buckets)", "<b>frontend</b> (site files), <b>uploads</b> (holdings CSVs, deleted after 7 days), <b>reports</b> (PDFs, archived after 30/90 days), <b>data</b> (prices, raw PSX pages, backend releases, ML files). All private, encrypted, TLS-only, versioned where it matters.", "Cheap, durable and event-capable: a new file can trigger code."],
- ["Cognito", "User pool with email sign-in, a web app client (PKCE), the hosted login page, and an <code>admin</code> group.", "Managed identity: no password storage or reset flow to build."],
+ ["Cognito", "User pool with email sign-in (self sign-up with email verification), a web app client (PKCE), managed login v2 with dark RiskLens branding, and an <code>admin</code> group.", "Managed identity: no password storage or reset flow to build."],
  ["Application Load Balancer", "Public entry for the API in two public subnets. Health check <code>GET /healthz</code> every 15 s. Sends traffic only to healthy servers on port 8000.", "Spreads load and hides server failures from users."],
  ["EC2 Auto Scaling group", "2 to 4 <code>t3.micro</code> servers in private subnets running the FastAPI backend (uvicorn, 2 workers). Adds a server when average CPU stays above 50%.", "Meets the scaling requirement; replaces any failed server automatically."],
  ["RDS PostgreSQL 16", "One <code>db.t4g.micro</code> in an isolated subnet. Holds every table. Encrypted, SSL required, no public access, 1-day backups.", "Prices, holdings and snapshots are relational data with joins and window functions."],
  ["Lambda (5 functions)", "Event handlers; see section 4.", "Pay per use, no servers to patch, perfect for 'when X happens, do Y'."],
  ["SQS + dead-letter queue", "<code>analysis-jobs</code> holds background work. A message that fails three times moves to the dead-letter queue and raises an alarm.", "Decouples slow work from the API and survives failures."],
  ["SNS", "<code>risk-alerts</code> sends one email per user, filtered by user id. <code>ops-alarms</code> emails the team about CloudWatch alarms and budgets.", "Simple, reliable fan-out to email."],
- ["Bedrock", "Claude Haiku 4.5, with Amazon Nova Lite as a fallback. Turns plain-language scenarios into numbers and explains results.", "Language is the one job a statistical model cannot do reliably."],
- ["SageMaker (planned)", "A serverless endpoint serving an XGBoost forecast model trained locally. Not built yet.", "Learns numeric patterns from price history; serverless means no idle cost."],
- ["EventBridge Scheduler", "Cron at 18:00 PKT Monday to Friday that would invoke the price-fetcher Lambda (currently disabled; see section 5).", "Reliable scheduled trigger with retries."],
+ ["Bedrock", "Amazon Nova 2 Lite (<code>us.amazon.nova-2-lite-v1:0</code>), with Amazon Nova Lite as a fallback. Turns plain-language scenarios into numbers and explains results.", "Language is the one job a statistical model cannot do reliably."],
+ ["SageMaker", "Live serverless endpoint <code>risklens-forecast</code> (Terraform module <code>ml</code>) serving an XGBoost model on the built-in container 1.7-1. The nightly worker calls it and stores 36 forecasts.", "Learns numeric patterns from price history; serverless means no idle cost."],
+ ["EventBridge Scheduler", "Cron at 18:00 PKT Monday to Friday. Its Terraform target is still the price-fetcher Lambda, which is not used for PSX, and the schedule is kept disabled during testing (<code>scripts/schedule_state.py</code>); see section 5.", "Reliable scheduled trigger with retries."],
  ["API Gateway", "A public HTTP API exposing <code>GET /market</code> (10 requests per second limit).", "Shows a public serverless endpoint separate from the authenticated API."],
- ["CloudWatch", "Logs for every component, a dashboard, 14 alarms, and custom metrics (ingest status, risk compute time, Bedrock tokens).", "You cannot run what you cannot see."],
+ ["CloudWatch", "Logs for every component, a dashboard, 12 alarms, and custom metrics (ingest status, risk compute time, Bedrock tokens).", "You cannot run what you cannot see."],
  ["SSM Parameter Store", "Database password, load-test key, CloudFront signing key. Also the only way into servers (Session Manager, no SSH).", "Secrets stay out of code and out of Git."],
  ["IAM", "One role per component with explicit actions on explicit resources; no administrator access, no wildcard actions.", "Least privilege: a compromised piece can do very little."],
  ["Terraform", "Every resource is code in <code>infra/</code>; state is in a versioned, locked S3 bucket.", "Repeatable, reviewable, and removable with one teardown."],
@@ -161,15 +161,15 @@ add(f"""
 
 add(f"""
 <h2 id="lambdas">4. The five Lambda functions</h2>
-<p>All five run Python 3.12 on arm64 (cheaper). Four live inside the VPC so they can reach the database; the price fetcher stays outside because it only needs the internet. They share a small <code>shared/</code> package (database helper, the list of tickers) and the analysis worker also carries the risk engine.</p>
-{lam("price-fetcher", "EventBridge Scheduler, 18:00 PKT Monday to Friday (currently off)", "outside the VPC", "256 MB, 60 s",
+<p>All five run Python 3.12 on arm64 (cheaper). Four live inside the VPC so they can reach the database; the price fetcher stays outside because it only needs the internet (it is no longer used for PSX, see section 5). They share a small <code>shared/</code> package (database helper, the list of tickers) and the analysis worker also carries the risk engine.</p>
+{lam("price-fetcher", "EventBridge Scheduler, 18:00 PKT Monday to Friday (schedule disabled; not used for PSX)", "outside the VPC", "256 MB, 60 s",
  ["Load the PSX homepage and read two things from it: the page token (<code>window.__ps._k</code>, which the site's own script sends as the <code>X-Req-Id</code> header) and the <b>real market date and KSE-100 value</b> from the index panel.",
   "Stop early if today's session may still be open (index last updated before 16:30 PKT) or if <code>prices/daily/DATE.csv</code> already exists. This makes weekends, holidays and double runs harmless.",
   "Request <code>/market-watch</code> with the token, save the raw page to <code>raw/DATE/market-watch.html</code> for audit, and parse the table: for each of the 15 stocks take open, high, low, close and volume from the <code>data-order</code> attributes (clean numbers, no commas).",
   "Fetch USD/PKR and gold (converted to PKR per ounce) from the Frankfurter API; add a constant T-bill row.",
   "Write the normalized file <code>prices/daily/DATE.csv</code> (columns date, ticker, open, high, low, close, volume). That write triggers the next Lambda."],
  "Reads PSX and Frankfurter. Writes the raw page and the CSV to the <b>data</b> bucket. Can read the SSM FX key as a fallback.",
- "Retries each web request three times, and the scheduler retries the whole function twice. <b>Known issue:</b> PSX refuses connections from AWS addresses, so the same logic also exists as <code>scripts/fetch_daily.py</code>, which you run from your own machine and which uploads the same file.")}
+ "Retries each web request three times, and the scheduler retries the whole function twice. <b>Known issue:</b> PSX refuses connections from AWS addresses, so this Lambda still exists but is not used for PSX. The same logic runs as <code>scripts/fetch_daily.py</code> on your laptop (section 5), which uploads the same file.")}
 {lam("prices-ingest", "S3 event: any <code>.csv</code> created under <code>prices/</code> in the data bucket", "inside the VPC", "1024 MB, 300 s",
  ["Check the file header and every row (valid date, positive close, known ticker). Bad rows are counted and rejected individually.",
   "For a daily file: if more than 20% of the 19 series are missing for the date, reject the whole file and keep the last good data.",
@@ -196,7 +196,7 @@ add(f"""
  "Reports failures per message (partial batch response), so only the failing job is retried. After three failed receives the message moves to the dead-letter queue and an alarm emails the team. The job row records the error text.")}
 {lam("market-api", "API Gateway HTTP API, <code>GET /market</code> (public, no login)", "inside the VPC", "256 MB, 10 s",
  ["Find the latest price date and the previous day's closes in one SQL query.",
-  "Return the KSE-100 close and daily change, the latest market regime, the five biggest gainers and decliners among the stocks, and the 21-day forecast medians once the forecast model exists.",
+  "Return the KSE-100 close and daily change, the latest market regime, the five biggest gainers and decliners among the stocks, and the 21-day forecast medians from the <code>forecasts</code> table. If the database is unavailable (for example while the stack is paused) it answers 503.",
   "Send the answer with a 60-second cache header. The landing page uses it for the 'Market today' card."],
  "Reads RDS only.", "If the database has no prices yet it returns an empty, valid JSON object instead of an error.")}
 """)
@@ -205,9 +205,10 @@ add(f"""
 <h2 id="daily">5. The daily data pipeline</h2>
 {D.daily_pipeline()}
 <p><b>The sequence:</b> a CSV for one trading day lands in <code>prices/daily/</code>; <code>prices-ingest</code> validates and upserts it and queues a nightly job; the <code>analysis-worker</code> recomputes the market regime, saves a fresh risk snapshot for every portfolio and sends alert emails; the dashboard's history chart and the public market card pick up the new data.</p>
+<p><b>Where the daily file comes from.</b> The PSX portal refuses AWS addresses, so <code>scripts/fetch_daily.py</code> runs on the user's laptop from cron at 17:30, 19:30 and 21:30 PKT, Monday to Friday (repeats are harmless because an existing file is skipped), and uploads <code>prices/daily/DATE.csv</code>. While the stack is paused (RDS not available) the file is parked under <code>pending/daily/</code>, and <code>scripts/resume.sh</code> moves it into <code>prices/daily/</code> once RDS is up, which triggers <code>prices-ingest</code>. The price-fetcher Lambda and its EventBridge schedule still exist but are not used for PSX.</p>
 <p>There are three ways a price file can arrive, all ending in the same Lambda:</p>
 {table(["Source", "Path in S3", "Triggers the nightly job?"], [
- ["Daily scraper (laptop script today, price-fetcher Lambda when PSX allows it)", "<code>prices/daily/DATE.csv</code>", "Yes"],
+ ["Daily fetch from the laptop (<code>scripts/fetch_daily.py</code>)", "<code>prices/daily/DATE.csv</code>, or <code>pending/daily/DATE.csv</code> while paused", "Yes"],
  ["Historical backfill (one file per year)", "<code>prices/backfill/YEAR.csv</code>", "No (send one nightly message afterwards)"],
  ["Admin upload page (fallback)", "<code>prices/manual/DATE.csv</code>", "Yes"]])}
 <div class="note"><b>Current data:</b> the live database holds your real PSX history, 2 Jan 2017 to 6 Nov 2026: 15 stocks, the KSE-100, gold and USD/PKR, 46,322 rows. The gold and FX history comes from the Frankfurter API; the index comes from your KSE-100 file. The synthetic test data used during integration testing has been deleted.</div>
@@ -218,7 +219,11 @@ add(f"""
 {D.jobs_pipeline()}
 <p>Work that takes more than a moment never runs inside a web request. The API writes a <code>jobs</code> row, sends a small message to SQS and returns <b>202 Accepted</b> with the job id. The worker picks it up, does the work and updates the row. The page polls <code>GET /jobs/{{id}}</code>.</p>
 <h3>Alerts</h3>
-<p>A user sets limits on the Alerts page: 1-day VaR as a percent of value, maximum drawdown, concentration (HHI), or the largest single holding. After each nightly run the worker compares the new snapshot with those limits. A breach publishes to the <code>risk-alerts</code> topic with the user's id as a message attribute; each user's email subscription has a filter policy on that id, so people only receive their own alerts. A 24-hour rule prevents repeats. AWS asks each user to confirm the email once.</p>
+<p>A user sets limits on the Alerts page: 1-day VaR as a percent of value, maximum drawdown, concentration (HHI), or the largest single holding. After each nightly run the worker compares the new snapshot with those limits. A breach publishes to the <code>risk-alerts</code> topic with the user's id as a message attribute; each user's email subscription has a per-user filter policy on that id, so people only receive their own alerts. A 24-hour rule prevents repeats. Opting in always re-subscribes the user's <i>current</i> email (a changed email gets a fresh subscription, a pending one gets its confirmation re-sent); <code>GET /me</code> exposes the <code>alert_subscription</code> status and the Alerts page has a resend button. AWS asks each user to confirm the email once.</p>
+<h3>Deleting an account</h3>
+<p><code>DELETE /api/v1/me</code> (with an explicit confirmation) removes the user's SNS subscription, their S3 prefixes, their database rows (portfolios, holdings, snapshots and so on via cascade) and finally the Cognito user.</p>
+<h3>PDF report</h3>
+<p>The <code>report</code> job builds a 7-page PDF with charts using reportlab (<code>lambdas/shared/report_pdf.py</code>) and the user downloads it through a signed CloudFront URL.</p>
 <h3>Why a queue and not a direct call?</h3>
 <p>Monte Carlo can take several seconds and the PDF longer; a web request should not hold a server worker that long. The queue also buffers bursts, retries failures automatically and gives you a dead-letter queue to inspect when something is genuinely broken.</p>
 """)
@@ -228,11 +233,13 @@ add("""
 <div class="grid">
 <div class="card"><h3>What-if parser</h3><p>Uses Bedrock's <b>forced tool use</b>: the model must call <code>set_scenario</code> with a fixed set of numeric fields. It never writes free text into the calculation. Output is validated against hard ranges. Temperature 0, 400 token cap.</p></div>
 <div class="card"><h3>Risk narrative</h3><p>The saved risk snapshot (value, volatility, VaR, top risk contributors, sector weights, recent stress results) is passed as JSON; the model may only use those numbers. The text is cached per snapshot, so asking again costs nothing. 700 token cap.</p></div>
-<div class="card"><h3>Model fallback</h3><p>The primary model is Claude Haiku 4.5. If the account cannot use it (this happens until the Anthropic use-case form is accepted), the code retries with Amazon Nova Lite automatically. Both are permitted in IAM by exact ARN.</p></div>
+<div class="card"><h3>Model fallback</h3><p>The primary model is Amazon Nova 2 Lite (<code>us.amazon.nova-2-lite-v1:0</code>). If a call to it fails, the code retries with Amazon Nova Lite automatically. Both are permitted in IAM by exact ARN.</p></div>
 <div class="card"><h3>Limits and tracking</h3><p>20 AI requests per user per day, 500-character prompts. Input and output tokens are saved with every report and published as CloudWatch metrics so cost is visible.</p></div>
 </div>
-<h3>SageMaker (planned)</h3>
-<p>The plan is an XGBoost model that predicts each asset's forward return over 5 and 21 trading days from features such as past returns, volatility, moving-average gaps and market context. Training happens on your laptop (no SageMaker training job), the model file goes to S3, and a <b>serverless endpoint</b> serves it, so nothing bills while it is idle. The forecast ranges (low, likely, high) come from the model's own measured errors on held-out data, and the Forecast and Backtest pages already exist in the frontend waiting for it.</p>
+<h3>SageMaker forecast (live)</h3>
+<p>A <b>serverless endpoint</b>, <code>risklens-forecast</code> (Terraform module <code>infra/modules/ml</code>), serves an XGBoost model on the SageMaker built-in XGBoost container 1.7-1, so nothing bills while it is idle. The model (<code>xgb-v2</code>) predicts each asset's forward return over 5 and 21 trading days from 17 features (past returns, volatility, moving-average gaps, market context; <code>ml/features.py</code>). It was trained <b>locally</b> with the same training script because the account's SageMaker training quota is 0; the model file goes to S3. The forecast ranges (low, likely, high) come from the model's own measured errors on held-out data.</p>
+<p><b>Nightly use.</b> A step at the end of the nightly worker job calls the endpoint once and writes 36 forecasts (18 series, 2 horizons); a failure there is logged and never blocks snapshots or alerts. The backend serves them at <code>/portfolios/{id}/forecast</code>, with <code>/forecasts/backtest</code> (out-of-sample dates only) and <code>/forecasts/evaluation</code> feeding the Forecast and Backtest pages.</p>
+<p><b>Honest evaluation.</b> A walk-forward test (13 monthly folds, 56 variants) chose a 6-month window with shrinkage 0.22. Accuracy is about equal to the no-change baseline; the 21-day direction is right 62.6% of the time, and the bands cover 84 to 89% of outcomes for an 80% band. The forecast is an aid, not a trading signal.</p>
 """)
 
 add(f"""
@@ -268,7 +275,7 @@ add(f"""
  ["jobs", "Every background job with status, result, error and report location", "API, Lambdas"],
  ["alert_limits, alert_events", "User limits and the alerts actually sent", "API, worker"],
  ["ai_reports", "Cached narratives with token counts (also the daily-limit ledger)", "API, worker"],
- ["forecasts, model_evals", "Forecast ranges and model scores (empty until ML is built)", "Planned"]])}
+ ["forecasts, model_evals", "Forecast ranges (p10, p50, p90 per asset and horizon) and model scores", "analysis-worker, ml scripts"]])}
 """)
 
 add(f"""
@@ -291,11 +298,11 @@ add(f"""
 <h2 id="scale">11. Scaling and failure handling</h2>
 {table(["What can go wrong", "What happens", "Evidence"], [
  ["A server dies", "The load balancer stops sending it traffic within about 30 s; Auto Scaling launches a replacement that installs, migrates and starts itself.", "Tested: replacement healthy in 138 s; one failed health check out of seven."],
- ["Traffic spikes", "Average CPU above 50% for a short time adds a server (up to 4); it scales back in after cooling down.", "Load test script ready (<code>scripts/loadtest/locustfile.py</code>)."],
+ ["Traffic spikes", "Average CPU above 50% for a short time adds a server (up to 4); it scales back in after cooling down.", "Load test passed: 21k requests, 0.07% errors, CPU 98%, 2 to 4 to 2 instances."],
  ["A Lambda throws", "Retried automatically; writes are idempotent (upserts, one transaction), so a retry is safe.", "Duplicate-ingest test inserts 0 rows."],
- ["A background job fails", "Retried up to 3 times, then moved to the dead-letter queue; the alarm emails you.", "Alarm email path proven with a real alarm."],
+ ["A background job fails", "Retried up to 3 times, then moved to the dead-letter queue; the alarm emails you.", "Dead-letter queue drill passed; alarm email path proven."],
  ["Bad data arrives", "Rejected with a reason, or stored but flagged suspect; the previous good data stays.", "Ingest tests and real corporate-action days flagged."],
- ["The AI model is unavailable", "Falls back to Nova Lite; if both fail the API answers a clean 503.", "Fallback unit test."],
+ ["The AI model is unavailable", "Falls back from Nova 2 Lite to Nova Lite; if both fail the API answers a clean 503.", "Fallback unit test."],
  ["A zone fails", "Servers run in two zones; the database is single-zone (and the NAT is single) to save money: a documented trade-off.", "See limits."]])}
 <h3>Pause and resume</h3>
 <p><code>make pause</code> sets the servers to zero, stops RDS and the NAT instance, and disables the schedule; <code>make resume</code> reverses it (RDS takes about five minutes). Only the load balancer keeps billing while paused.</p>
@@ -304,7 +311,7 @@ add(f"""
 add(f"""
 <h2 id="ops">12. Monitoring and cost</h2>
 <p><b>Dashboard</b> (CloudWatch, <code>RiskLens</code>): server CPU, servers in service versus desired, healthy hosts, request count, response time p50 and p95, 5xx errors, Lambda invocations, errors, duration and throttles, queue depth and age, dead-letter queue, RDS CPU, connections and storage, ingest metrics, risk compute time and Bedrock tokens.</p>
-<p><b>Alarms</b> (all email the ops topic): server CPU high, load-balancer 5xx, unhealthy hosts, errors on each of the five Lambdas, dead-letter queue not empty, no successful ingest in two days, RDS CPU and low storage. The email you already received about the worker was this system working as designed.</p>
+<p><b>Alarms</b> (all email the ops topic): server CPU high, load-balancer 5xx, unhealthy hosts, errors on each of the five Lambdas, dead-letter queue not empty, no successful ingest in two days, RDS CPU and low storage (12 alarms in total). The email you already received about the worker was this system working as designed.</p>
 <h3>What costs money</h3>
 {table(["Item", "Roughly", "Notes"], [
  ["ALB", "$0.03 / hour", "Always on, even when paused"],
@@ -319,17 +326,19 @@ add(f"""
 
 add(f"""
 <h2 id="iac">13. How it is built and deployed</h2>
-<ul><li><b>Terraform</b> modules in <code>infra/modules</code>: network, iam, storage, database, auth, messaging, compute, lambdas, scheduler, api_gateway, cdn, monitoring (ml and dns are still to come). <code>infra/envs/dev</code> wires them together; state lives in a versioned S3 bucket with a lock file. Every change is <i>format, validate, plan, read, apply</i>.</li>
+<ul><li><b>Terraform</b> modules in <code>infra/modules</code>: network, iam, storage, database, auth, messaging, compute, lambdas, scheduler, api_gateway, cdn, monitoring, ml (the SageMaker endpoint) and dns (written and validated but gated on <code>domain_name</code>, so not applied: there is no domain yet). <code>infra/envs/dev</code> wires them together; state lives in a versioned S3 bucket with a lock file. Every change is <i>format, validate, plan, read, apply</i>.</li>
 <li><b>Backend release:</b> <code>make release-backend</code> builds a zip (app, risk engine, config, seeds, and all Python dependencies pre-installed), it is uploaded to S3, and the launch template points at it. New servers download and start it without running pip.</li>
 <li><b>Lambdas:</b> <code>make build-lambdas</code> builds one zip per function for arm64 with pinned dependencies; Terraform uploads them.</li>
+<li><b>Frontend look:</b> a dark trading-terminal UI (React, Vite, TypeScript, framer-motion) with a sidebar on desktop and bottom tabs on phones, a scrolling ticker tape, and a story homepage ("Meet Ayesha") with scroll-linked slides.</li>
 <li><b>Frontend:</b> <code>make deploy-frontend</code> builds the React app, syncs it to S3 and invalidates CloudFront. <code>config.json</code> is owned by Terraform.</li>
-<li><b>CI</b> (GitHub Actions): Python lint and 46 tests against a real Postgres, Terraform format check, frontend build.</li>
+<li><b>CI</b> (GitHub Actions): Python lint and the automated tests (65 in total, backend and risk engine) against a real Postgres, Terraform format check, frontend build.</li>
 <li><b>Process:</b> built with Claude Code under the AI-DLC approach; every step is a commit and an entry in <code>AI-DLC-LOG.md</code>, including the mistakes and how they were fixed.</li></ul>
 <h3>Tools you can run</h3>
 {table(["Command", "Does"], [
  ["<code>make pause</code> / <code>make resume</code>", "Stop or start the billable pieces"],
- ["<code>scripts/fetch_daily.py</code>", "Daily PSX fetch from your laptop; uploads the CSV and starts the pipeline"],
- ["<code>scripts/integration_check.py</code>", "About 25 end-to-end checks through the live site"],
+ ["<code>scripts/fetch_daily.py</code>", "Daily PSX fetch from your laptop (cron); uploads the CSV, or parks it under pending/ while paused"],
+ ["<code>scripts/integration_check.py</code>", "27 end-to-end checks through the live site (all 27 pass)"],
+ ["<code>scripts/resume.sh</code>", "Starts the stack and moves parked <code>pending/daily/</code> files into <code>prices/daily/</code>"],
  ["<code>scripts/simulate_day.py</code>", "Writes a crash-day price file to trigger the alert demo"],
  ["<code>scripts/backfill/*</code>", "Normalize, merge and extend historical data"]])}
 """)
@@ -338,11 +347,12 @@ add("""
 <h2 id="limits">14. Trade-offs and known limits</h2>
 <div class="grid">
 <div class="card"><h3><span class="tag t-warn">Open</span>PSX and AWS</h3><p>PSX refuses requests from AWS addresses, so the daily fetch runs from your laptop. Everything after the file lands in S3 is automatic.</p></div>
-<div class="card"><h3><span class="tag t-warn">Open</span>Forecast model</h3><p>The SageMaker part is not built yet; its pages and database tables are ready.</p></div>
-<div class="card"><h3><span class="tag t-warn">Open</span>Custom domain</h3><p>Not set up. The site uses its CloudFront address; with a domain, Route 53 and a certificate would give <code>risklens.&lt;domain&gt;</code> and HTTPS to the load balancer.</p></div>
+<div class="card"><h3><span class="tag t-ok">Done</span>Forecast model</h3><p>The endpoint is live. The model was trained locally (training quota is 0) and performs about like the no-change baseline; its value is the calibrated range and a 62.6% 21-day direction hit rate.</p></div>
+<div class="card"><h3><span class="tag t-warn">Open</span>Custom domain</h3><p>Not applied. The <code>dns</code> module exists but is gated on <code>domain_name</code>. The site uses its CloudFront address; with a domain, Route 53 and a certificate would give <code>risklens.&lt;domain&gt;</code> and HTTPS to the load balancer.</p></div>
 <div class="card"><h3><span class="tag t-warn">Limit</span>Single points</h3><p>One NAT instance and a single-zone database. Chosen to stay inside the budget; a NAT gateway and Multi-AZ RDS would remove them.</p></div>
 <div class="card"><h3><span class="tag t-warn">Limit</span>Corporate actions</h3><p>Prices are not adjusted for splits and bonuses; large one-day moves are flagged and excluded instead. This is documented in the report.</p></div>
 <div class="card"><h3><span class="tag t-warn">Limit</span>Alarm window</h3><p>The 'no ingest for 2 days' alarm counts calendar days, so a quiet weekend can trigger it.</p></div>
+<div class="card"><h3><span class="tag t-ok">Done</span>Verified results</h3><p>27 of 27 end-to-end checks, 65 automated tests, load test PASS (21k requests, 0.07% errors, CPU 98%, 2 to 4 to 2 instances), dead-letter queue drill PASS, crash-day alert PASS, instance replacement in 138 s. Spend was $0.22 month to date on 7 November 2026.</p></div>
 <div class="card"><h3><span class="tag t-ok">Done</span>Lessons built in</h3><p>Bad data is flagged not trusted; every write is safe to repeat; heavy work is queued; secrets live in SSM; everything is code; every failure has an alarm.</p></div>
 </div>
 """)

@@ -1,14 +1,15 @@
-# RiskLens: project report (draft)
+# RiskLens: project report
 
-CS-4075 CloudScale semester project, solo build. Items marked **TODO** are not yet verified or measured; do not present them as results.
-Account IDs, emails and ARNs must be blurred in all screenshots.
+CS-4075 CloudScale semester project, solo build. Account IDs, emails and ARNs are blurred or omitted in all screenshots.
 
 ## 1. Description
 RiskLens is a portfolio risk and forecast lab for Pakistani retail investors. Users enter PSX holdings (form or CSV); the platform computes
 volatility, Sharpe, beta, drawdown, VaR (historical and Monte Carlo), runs stress scenarios (presets, sliders and plain-language what-ifs),
-forecasts price ranges, backtests how the numbers held up (Kupiec VaR test and forecast-vs-realized), and emails limit alerts.
+forecasts price ranges, backtests how the numbers held up (Kupiec VaR test and forecast-vs-realized), and emails limit alerts. Users can sign up themselves, generate a 7-page PDF risk report with charts, and delete their account. The interface is a dark trading-terminal style React app (framer-motion animation, a story homepage).
 Prices refresh daily from PSX Market Watch. Output is analytical, not investment advice.
-Architecture: `docs/architecture.png` (guide: `docs/ARCHITECTURE.html`). Live site: the CloudFront address (no custom domain; see section 3).
+Architecture: see the figure below (guide: `docs/ARCHITECTURE.html`). Live site: the CloudFront address (no custom domain; see section 3).
+
+![RiskLens architecture](architecture.png)
 
 Data: real dataset of 46,322 rows, 2017-01-02 to 2026-11-06, 19 series, 0 rejected rows; 16 corporate-action days are flagged `suspect`
 (one-day stock moves beyond +/-11%) and excluded rather than adjusted.
@@ -22,8 +23,8 @@ Data: real dataset of 46,322 rows, 2017-01-02 to 2026-11-06, 19 series, 0 reject
 | 4 Data | RDS PostgreSQL 16 (db.t4g.micro, private, encrypted, SSL enforced, single AZ) | RDS details, parameter group |
 | 5 Serverless | 5 Lambdas: price-fetcher, prices-ingest, csv-ingest, analysis-worker, market-api (+ HTTP API with throttling) | function list, a CloudWatch invocation |
 | 6 Messaging | SQS jobs queue + DLQ (maxReceiveCount 3), SNS for user alerts and ops alarms | queue config, DLQ drill, alert email |
-| 7 Identity | Cognito (PKCE, `admin` group), 9 least-privilege IAM roles, no wildcard actions, no AdministratorAccess | user pool, role policy |
-| 8 Monitoring/Cost | CloudWatch dashboard + 12 alarms (counted with `describe-alarms`), AWS Budget $50 with 50/80/100% alerts, `make pause`/`resume` | dashboard, alarms, dated budget screenshot |
+| 7 Identity | Cognito (PKCE, `admin` group, self sign-up, managed login v2 with dark branding), 9 least-privilege IAM roles, no wildcard actions, no AdministratorAccess | user pool, role policy |
+| 8 Monitoring/Cost | CloudWatch dashboard + 14 alarms (counted with `describe-alarms`), AWS Budget $50 with 50/80/100% alerts, `make pause`/`resume` | dashboard, alarms, dated budget screenshot |
 | 9 Version control | Private GitHub repo, one commit per step, `AI-DLC-LOG.md` | git log, log file |
 | 10 AI/ML | Bedrock Amazon Nova 2 Lite (`us.amazon.nova-2-lite-v1:0`, Nova Lite fallback) for what-if parsing and the narrative; SageMaker XGBoost for forecasting | what-if run, evaluation table |
 
@@ -42,8 +43,9 @@ explains results. Every number shown to users comes from the risk engine or the 
 
 ## 4. Build process and verification
 - Infrastructure is Terraform (modules under `infra/modules`), applied in bolts, each after an in-session approval of the plan.
-- Automated tests: 60 passing (risk engine 13, backend API 15, Lambdas 26, ML 6), ruff clean.
-- Integration review on AWS: `scripts/integration_check.py` passes 24/24 end-to-end checks through CloudFront on the real dataset.
+- Automated tests: 65 passing, ruff clean.
+- Integration review on AWS: `scripts/integration_check.py` passes 27/27 end-to-end checks through CloudFront on the real dataset, including the forecast routes.
+- Features added after the first integration review: Cognito managed login v2 with dark branding and self sign-up; alert opt-in always re-subscribes the current email, with subscription status and a resend button; delete account; the 7-page PDF report with charts; the dark trading-terminal UI. Fixes found in use: S3 CORS allowed only localhost so browser CSV uploads failed (fixed); the Nova 2 Lite IAM ARNs were applied after the model ID so calls silently fell back (fixed and verified in CloudWatch).
 - Instance failure test (earlier): one instance terminated, replacement healthy in 138 s with one failed health check of seven.
 
 ## 5. Scaling demo (bolt 12): PASS (7 Nov 2026, 08:02-08:13 UTC)
@@ -56,7 +58,10 @@ Criteria (SPEC s15/s17): ASG CPU > 50%, scale-out to 3-4 instances, scale-in aft
 | Desired capacity peak, time to scale out | 4 (2 instances launched together at 08:09:38 UTC, about 7 min into the test) |
 | Scale-in observed | yes: desired 4 -> 3 at 08:31 UTC, then back to 2 |
 | ALB TargetResponseTime p95 peak, target 5xx | 3.9 s, 0 target 5xx |
-Screenshots TODO: CPU climbing, ASG scale-out and scale-in, dashboard for the same window.
+
+<div class="placeholder">Screenshot to be added: ASG average CPU climbing above 50% during the load test (CloudWatch, 13:02-13:13 PKT)</div>
+<div class="placeholder">Screenshot to be added: ASG scale-out (2 to 4 instances) and scale-in activity history</div>
+<div class="placeholder">Screenshot to be added: RiskLens CloudWatch dashboard for the same window</div>
 
 ## 6. Failure drills
 - **DLQ (bolt 7)**: PASS. A poison message (unknown job type) was sent to the jobs queue at 12:39 PKT; the worker failed it on each receive, and after 3 receives (30-minute visibility timeout) it moved to the DLQ at 14:09; the `risklens-dlq-not-empty` alarm went to ALARM at 14:11 and emailed the ops address; the DLQ was then purged (14:12). Six stale messages from the earlier pandas-layer crash were purged before the drill.
@@ -107,4 +112,4 @@ Operations: `docs/RUNBOOK.md`.
 
 ## 11. Teardown
 Steps from docs/SPEC.md section 19 (disable schedule, force_destroy buckets, `terraform destroy`, check leftovers, destroy bootstrap last, delete deployer user);
-final cleanup screenshot (Tag Editor `Project=risklens` returns nothing). TODO after grading.
+after grading, the stack will be torn down following these steps and a final cleanup screenshot added (Tag Editor `Project=risklens` returns nothing).

@@ -73,14 +73,14 @@ def master() -> str:
     s.arrow(170, 388, 170, 545, "5432", 4)
     s.arrow(290, 388, 230, 548, "5432")
     s.zone(810, 100, 330, 670, "AWS services outside the VPC", "net")
-    s.box(830, 135, 140, 56, "EventBridge", "daily schedule", "serverless")
-    s.box(990, 135, 130, 56, "price-fetcher", "no VPC", "serverless")
-    s.box(830, 225, 140, 56, "S3 data", "prices, releases", "storage")
+    s.box(830, 135, 140, 56, "EventBridge", "schedule (paused)", "serverless")
+    s.box(990, 135, 130, 56, "price-fetcher", "unused for PSX", "serverless")
+    s.box(830, 225, 140, 56, "S3 data", "prices, ML, releases", "storage")
     s.box(990, 225, 130, 56, "S3 uploads", "holdings CSV", "storage")
     s.box(830, 315, 140, 56, "SQS + DLQ", "job queue", "msg")
     s.box(990, 315, 130, 56, "SNS", "alerts, alarms", "msg")
-    s.box(830, 405, 140, 56, "Bedrock", "Haiku 4.5 / Nova", "ai")
-    s.box(990, 405, 130, 56, "SageMaker", "forecast (planned)", "ai")
+    s.box(830, 405, 140, 56, "Bedrock", "Nova 2 Lite / Nova Lite", "ai")
+    s.box(990, 405, 130, 56, "SageMaker", "forecast endpoint", "ai")
     s.box(830, 495, 140, 56, "CloudWatch", "logs, alarms", "ops")
     s.box(990, 495, 130, 56, "SSM", "secrets, no SSH", "ops")
     s.box(830, 585, 140, 56, "IAM", "1 role / component", "ops")
@@ -106,7 +106,7 @@ def request_flow() -> str:
         s.p.append(f'<text class="al" x="{min(xa, xb) + 8}" y="{y - 6}">{text}</text>')
     msg(85, "Browser", "CloudFront", "1 GET / (index.html + config.json)")
     msg(110, "CloudFront", "Browser", "page shell from S3", True)
-    msg(140, "Browser", "Cognito", "2 redirect to hosted login (PKCE)")
+    msg(140, "Browser", "Cognito", "2 redirect to managed login v2 (PKCE)")
     msg(165, "Cognito", "Browser", "login, then code, then access token", True)
     msg(200, "Browser", "CloudFront", "3 GET /api/v1/portfolios/{id}/risk + Bearer token")
     msg(225, "CloudFront", "ALB", "/api/* forwarded (HTTP)")
@@ -125,7 +125,7 @@ def request_flow() -> str:
 def daily_pipeline() -> str:
     s = Svg(1160, 330, "Daily data pipeline: from PSX to the nightly risk snapshot and alert email")
     xs = [20, 190, 360, 530, 700, 870]
-    names = [("PSX portal", "Market Watch page", "user"), ("Your laptop / price-fetcher", "token flow + parse", "serverless"),
+    names = [("PSX portal", "Market Watch page", "user"), ("Your laptop", "fetch_daily.py (cron)", "serverless"),
              ("S3 data", "prices/daily/DATE.csv", "storage"), ("prices-ingest", "validate + upsert", "serverless"),
              ("RDS", "prices table", "data"), ("SQS 'nightly'", "starts the job", "msg")]
     for x, (a, b, k) in zip(xs, names):
@@ -140,7 +140,7 @@ def daily_pipeline() -> str:
     s.arrow(870, 205, 850, 205)
     s.box(530, 170, 150, 70, "Dashboard", "history chart, regime badge", "user")
     s.arrow(700, 205, 680, 205, "", 7)
-    s.text(20, 280, "Holiday safe: the fetcher reads the real market date from the portal and skips a day already loaded. Bad files are rejected, never half-loaded.", "al")
+    s.text(20, 280, "PSX refuses AWS IPs, so the laptop uploads the file; while the stack is paused it is parked under pending/daily/ and resume.sh moves it in. Holiday safe: the fetcher reads the real market date from the portal and skips a day already loaded. Bad files are rejected, never half-loaded.", "al")
     s.text(20, 300, "A one-day move beyond 11% on a stock is flagged 'suspect' (likely a split or bonus) and left out of every return calculation.", "al")
     return s.render()
 

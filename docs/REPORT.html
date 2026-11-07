@@ -1,0 +1,272 @@
+<!doctype html><html><head><meta charset="utf-8"><title>RiskLens report</title><style>
+@page{size:A4;margin:20mm 18mm 20mm 18mm;@bottom-center{content:counter(page);font:9pt sans-serif;color:#666}}
+@page:first{@bottom-center{content:""}}
+body{font:10.5pt/1.5 Georgia,'DejaVu Serif',serif;color:#1b1f24}
+h1,h2,h3,th{font-family:'Helvetica Neue',Arial,'DejaVu Sans',sans-serif}
+h2{font-size:17pt;color:#0b3d5c;border-bottom:2px solid #0b3d5c;padding-bottom:3px;margin-top:18px;break-after:avoid}
+#s1,#s2,#s5,#s7,#s8{break-before:page}
+h3{break-after:avoid}
+.cover{height:240mm;display:flex;flex-direction:column;justify-content:center;font-family:Arial,'DejaVu Sans',sans-serif;border-left:8px solid #0b3d5c;padding-left:14mm}
+.cover h1{font-size:30pt;color:#0b3d5c;margin:0 0 14mm}.cover p{font-size:13pt;margin:3px 0;color:#333}
+.toc{break-before:page;font-family:Arial,'DejaVu Sans',sans-serif}.toc h2{break-before:avoid}.toc ol{list-style:none;padding:0;line-height:2;font-size:12pt}.toc a{color:#1b1f24;text-decoration:none}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:9pt;break-inside:avoid}
+th,td{border:1px solid #9aa5b1;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:#0b3d5c;color:#fff}tr:nth-child(even) td{background:#eef2f6}
+img{max-width:100%;max-height:80mm;display:block;margin:8px auto}
+code{font:8.5pt 'DejaVu Sans Mono',monospace;background:#f1f3f5;padding:0 2px;word-break:break-word}
+.placeholder{border:2px dashed #8a97a5;background:#f6f8fa;color:#556;text-align:center;padding:14mm 8mm;margin:8px 0;font:italic 10pt Arial,sans-serif;break-inside:avoid}
+li{margin:2px 0}
+</style></head><body><div class="cover"><h1>RiskLens: Portfolio Risk and Stress Testing on AWS</h1>
+<p>CS-4075 Cloud Computing — CloudScale Project</p><p>Solo project</p><p>8 November 2026</p></div><div class="toc"><h2>Contents</h2><ol><li><a href="#s1">1. Description</a></li><li><a href="#s2">2. Service justification (one line each; screenshot per phase)</a></li><li><a href="#s3">3. Key design decisions (with the reason)</a></li><li><a href="#s4">4. Build process and verification</a></li><li><a href="#s5">5. Scaling demo (bolt 12): PASS (7 Nov 2026, 08:02-08:13 UTC)</a></li><li><a href="#s6">6. Failure drills</a></li><li><a href="#s7">7. ML evaluation</a></li><li><a href="#s8">8. Cost</a></li><li><a href="#s9">9. AI-DLC evidence</a></li><li><a href="#s10">10. Known limitations</a></li><li><a href="#s11">11. Teardown</a></li></ol></div><h2 id="s1">1. Description</h2>
+<p>RiskLens is a portfolio risk and forecast lab for Pakistani retail investors. Users enter PSX holdings (form or CSV); the platform computes
+volatility, Sharpe, beta, drawdown, VaR (historical and Monte Carlo), runs stress scenarios (presets, sliders and plain-language what-ifs),
+forecasts price ranges, backtests how the numbers held up (Kupiec VaR test and forecast-vs-realized), and emails limit alerts. Users can sign up themselves, generate a 7-page PDF risk report with charts, and delete their account. The interface is a dark trading-terminal style React app (framer-motion animation, a story homepage).
+Prices refresh daily from PSX Market Watch. Output is analytical, not investment advice.
+Architecture: see the figure below (guide: <code>docs/ARCHITECTURE.html</code>). Live site: the CloudFront address (no custom domain; see section 3).</p>
+<p><img alt="RiskLens architecture" src="architecture.png" /></p>
+<p>Data: real dataset of 46,322 rows, 2017-01-02 to 2026-11-06, 19 series, 0 rejected rows; 16 corporate-action days are flagged <code>suspect</code>
+(one-day stock moves beyond +/-11%) and excluded rather than adjusted.</p>
+<h2 id="s2">2. Service justification (one line each; screenshot per phase)</h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Service and how RiskLens uses it</th>
+<th>Evidence to capture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 Networking</td>
+<td>VPC 10.20.0.0/16, 6 subnets in 2 AZs, IGW, NAT <em>instance</em> (cost), S3 gateway endpoint, 5 SG-to-SG security groups, no SSH (SSM only)</td>
+<td>subnets, route tables (<code>rt-db</code> has no default route), SG list</td>
+</tr>
+<tr>
+<td>2 Compute</td>
+<td>EC2 Auto Scaling (t3.micro, 2-4, CPU target 50%) behind an ALB; FastAPI + numpy/pandas risk engine</td>
+<td>ASG scaling graph, target health</td>
+</tr>
+<tr>
+<td>3 Storage + CDN</td>
+<td>4 S3 buckets (versioning, lifecycle, TLS-only, public access blocked), CloudFront (site, <code>/api/*</code>, signed <code>/reports/*</code>)</td>
+<td>bucket lifecycle, distribution</td>
+</tr>
+<tr>
+<td>4 Data</td>
+<td>RDS PostgreSQL 16 (db.t4g.micro, private, encrypted, SSL enforced, single AZ)</td>
+<td>RDS details, parameter group</td>
+</tr>
+<tr>
+<td>5 Serverless</td>
+<td>5 Lambdas: price-fetcher, prices-ingest, csv-ingest, analysis-worker, market-api (+ HTTP API with throttling)</td>
+<td>function list, a CloudWatch invocation</td>
+</tr>
+<tr>
+<td>6 Messaging</td>
+<td>SQS jobs queue + DLQ (maxReceiveCount 3), SNS for user alerts and ops alarms</td>
+<td>queue config, DLQ drill, alert email</td>
+</tr>
+<tr>
+<td>7 Identity</td>
+<td>Cognito (PKCE, <code>admin</code> group, self sign-up, managed login v2 with dark branding), 9 least-privilege IAM roles, no wildcard actions, no AdministratorAccess</td>
+<td>user pool, role policy</td>
+</tr>
+<tr>
+<td>8 Monitoring/Cost</td>
+<td>CloudWatch dashboard + 14 alarms (counted with <code>describe-alarms</code>), AWS Budget $50 with 50/80/100% alerts, <code>make pause</code>/<code>resume</code></td>
+<td>dashboard, alarms, dated budget screenshot</td>
+</tr>
+<tr>
+<td>9 Version control</td>
+<td>Private GitHub repo, one commit per step, <code>AI-DLC-LOG.md</code></td>
+<td>git log, log file</td>
+</tr>
+<tr>
+<td>10 AI/ML</td>
+<td>Bedrock Amazon Nova 2 Lite (<code>us.amazon.nova-2-lite-v1:0</code>, Nova Lite fallback) for what-if parsing and the narrative; SageMaker XGBoost for forecasting</td>
+<td>what-if run, evaluation table</td>
+</tr>
+</tbody>
+</table>
+<p>SageMaker vs Bedrock: SageMaker learns numeric patterns from RiskLens's own price history; Bedrock turns language into structured shocks and
+explains results. Every number shown to users comes from the risk engine or the forecast model, never from the LLM.</p>
+<h2 id="s3">3. Key design decisions (with the reason)</h2>
+<ul>
+<li>NAT instance instead of NAT Gateway; t3.micro / db.t4g.micro; serverless inference: all chosen for the $50 cap.</li>
+<li>This Free Tier account only allows Free-Tier instance types, so the NAT is t4g.micro (t4g.nano was rejected at apply time).</li>
+<li>CloudFront fronts the API so the HTTPS site never calls an HTTP API (mixed content) and no custom domain is required; SPA routing uses a CloudFront Function instead of 403/404 rewriting, which would also have rewritten API errors.</li>
+<li>Lambda concurrency: the account limit is 10, so SQS <code>maximum_concurrency = 3</code> replaces reserved concurrency.</li>
+<li>Corporate-action guard: one-day stock moves beyond +/-11% are flagged <code>suspect</code> and excluded (no split/bonus adjustment; known limitation).</li>
+<li>AI model: Amazon Nova 2 Lite primary with Nova Lite fallback. Claude Haiku 4.5 was the first choice but was dropped: it intermittently refused on this account and the Anthropic use-case form stayed open; Nova works reliably.</li>
+<li><strong>Edge-fetch finding:</strong> PSX refuses requests from AWS IP addresses, so the deployed <code>price-fetcher</code> Lambda is blocked. The daily fetch therefore runs from the operator's laptop (<code>scripts/fetch_daily.py</code>, cron 17:30/19:30/21:30 PKT Mon-Fri) and uploads the normalized CSV to S3, which triggers ingest and the nightly job. While the stack is paused the file is parked under <code>pending/daily/</code> and <code>make resume</code> moves it in. The Lambda stays in the architecture but its schedule is kept DISABLED. This is a real limit of a cloud-only design and is stated openly.</li>
+<li>Forecasting: XGBoost trained from the project's own price history, served from a SageMaker serverless endpoint (bills per request).</li>
+</ul>
+<h2 id="s4">4. Build process and verification</h2>
+<ul>
+<li>Infrastructure is Terraform (modules under <code>infra/modules</code>), applied in bolts, each after an in-session approval of the plan.</li>
+<li>Automated tests: 65 passing, ruff clean.</li>
+<li>Integration review on AWS: <code>scripts/integration_check.py</code> passes 27/27 end-to-end checks through CloudFront on the real dataset, including the forecast routes.</li>
+<li>Features added after the first integration review: Cognito managed login v2 with dark branding and self sign-up; alert opt-in always re-subscribes the current email, with subscription status and a resend button; delete account; the 7-page PDF report with charts; the dark trading-terminal UI. Fixes found in use: S3 CORS allowed only localhost so browser CSV uploads failed (fixed); the Nova 2 Lite IAM ARNs were applied after the model ID so calls silently fell back (fixed and verified in CloudWatch).</li>
+<li>Instance failure test (earlier): one instance terminated, replacement healthy in 138 s with one failed health check of seven.</li>
+</ul>
+<h2 id="s5">5. Scaling demo (bolt 12): PASS (7 Nov 2026, 08:02-08:13 UTC)</h2>
+<p>Load: <code>make drill-load</code> (Locust, 60 users, 5/s spawn, 10 min, via CloudFront <code>POST /api/v1/loadtest/burn</code>, key from SSM).
+Criteria (SPEC s15/s17): ASG CPU &gt; 50%, scale-out to 3-4 instances, scale-in after cooldown, no 5xx burst.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Locust requests / failures / p95</td>
+<td>20,972 / 14 (0.07%, ALB 502s while new instances registered) / 3.5 s</td>
+</tr>
+<tr>
+<td>Peak ASG average CPU</td>
+<td>98.4% (alarm <code>risklens-asg-cpu-high</code> went ALARM 13:11, OK 13:13 PKT)</td>
+</tr>
+<tr>
+<td>Desired capacity peak, time to scale out</td>
+<td>4 (2 instances launched together at 08:09:38 UTC, about 7 min into the test)</td>
+</tr>
+<tr>
+<td>Scale-in observed</td>
+<td>yes: desired 4 -&gt; 3 at 08:31 UTC, then back to 2</td>
+</tr>
+<tr>
+<td>ALB TargetResponseTime p95 peak, target 5xx</td>
+<td>3.9 s, 0 target 5xx</td>
+</tr>
+</tbody>
+</table>
+<div class="placeholder">Screenshot to be added: ASG average CPU climbing above 50% during the load test (CloudWatch, 13:02-13:13 PKT)</div>
+<div class="placeholder">Screenshot to be added: ASG scale-out (2 to 4 instances) and scale-in activity history</div>
+<div class="placeholder">Screenshot to be added: RiskLens CloudWatch dashboard for the same window</div>
+
+<h2 id="s6">6. Failure drills</h2>
+<ul>
+<li><strong>DLQ (bolt 7)</strong>: PASS. A poison message (unknown job type) was sent to the jobs queue at 12:39 PKT; the worker failed it on each receive, and after 3 receives (30-minute visibility timeout) it moved to the DLQ at 14:09; the <code>risklens-dlq-not-empty</code> alarm went to ALARM at 14:11 and emailed the ops address; the DLQ was then purged (14:12). Six stale messages from the earlier pandas-layer crash were purged before the drill.</li>
+<li><strong>Crash day (bolt 12)</strong>: synthetic -9% day on test date 2030-01-02 (below the 11% suspect guard) -&gt; ingest -&gt; nightly. Result: upload to nightly done in about 24 s; 19 price rows, no suspect flags, regime and 4 snapshots written; cleanup removed only that date (real last date still 2026-11-06). No new alert row: the same limits had already alerted 40 minutes earlier in the integration check and alerts are de-duplicated for 24 h by design. The alert email path itself is proven by integration check 22 and the email received.</li>
+<li><strong>Instance failure</strong>: one app instance was terminated; the ALB routed around it and the ASG had a healthy replacement in 138 s (one failed health check of seven).</li>
+</ul>
+<h2 id="s7">7. ML evaluation</h2>
+<p>XGBoost (built-in SageMaker container 1.7-1) on a SageMaker <strong>serverless endpoint</strong> <code>risklens-forecast</code>, horizons 5 and 21 days with a 10-90 band. Honest <strong>walk-forward</strong> evaluation: 13 monthly folds over 2025-11-06..2026-11-06; each fold trains only on rows whose 21-day target closes before the scored month; bands and shrinkage are fitted on earlier folds only. 56 variants were compared (training windows of 3, 4, 6, 12 months and full history, recency weights, a regularized model, a short-memory feature set, with and without shrinkage). The user's idea of a 3-4 month window was tested: on its own it was about 20% worse than the no-change baseline (too few rows, overfitting); a 6-month window with predictions shrunk to 22% of their raw size scored best and is in production (<code>xgb-v2</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Horizon</th>
+<th>Model MAE</th>
+<th>No-change MAE</th>
+<th>Mean-drift MAE</th>
+<th>Direction accuracy</th>
+<th>Band coverage (target ~80%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5 days</td>
+<td>0.0286</td>
+<td>0.0283</td>
+<td>0.0286</td>
+<td>51.6%</td>
+<td>83.7%</td>
+</tr>
+<tr>
+<td>21 days</td>
+<td>0.0616</td>
+<td>0.0623</td>
+<td>0.0640</td>
+<td>62.6%</td>
+<td>88.7%</td>
+</tr>
+<tr>
+<td>Honest reading: the model is roughly equal to "price stays the same"; 21-day direction accuracy (62.6%) is the one visible signal, and since the winner was picked from 56 variants scored on the same months even that is optimistic. Bands are slightly wide (84-89% coverage for an 80% band).</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Training: the SageMaker training job was attempted but the account's <code>ml.m5.large for training job usage</code> quota is 0 (free plan), so the same script trained the model locally with identical hyperparameters and the artifact was deployed to the serverless endpoint; the endpoint's 36 predictions match the local model exactly. The Backtest page only offers dates whose 21-day outcome ends before the production training window (2025-11-06..2026-04-03), so every backtest shown is out-of-sample. Kupiec VaR backtest on real data: 29 breaches (integration check 10).</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="s8">8. Cost</h2>
+<p>Approximate us-east-1 on-demand list prices if everything ran 24/7 (check against the AWS Pricing Calculator before submitting):</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Price</th>
+<th>Per month (730 h)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ALB</td>
+<td>$0.0225/h + LCU</td>
+<td>~$17</td>
+</tr>
+<tr>
+<td>EC2 t3.micro x2 (app)</td>
+<td>$0.0104/h each</td>
+<td>~$15</td>
+</tr>
+<tr>
+<td>RDS db.t4g.micro single-AZ + 20 GB gp3</td>
+<td>$0.016/h + $0.115/GB</td>
+<td>~$14</td>
+</tr>
+<tr>
+<td>NAT instance t4g.micro</td>
+<td>$0.0084/h</td>
+<td>~$6</td>
+</tr>
+<tr>
+<td>Public IPv4 addresses (ALB x2, NAT)</td>
+<td>$0.005/h each</td>
+<td>~$11</td>
+</tr>
+<tr>
+<td>Lambda, SQS, SNS, S3, CloudFront, CloudWatch</td>
+<td>within free tier at this volume</td>
+<td>~$0-1</td>
+</tr>
+<tr>
+<td>Bedrock Nova 2 Lite, SageMaker serverless</td>
+<td>per token / per ms of inference</td>
+<td>cents</td>
+</tr>
+<tr>
+<td><strong>Total if always on</strong></td>
+<td></td>
+<td><strong>~$63</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Because <code>make pause</code> stops the app servers, RDS and NAT between sessions, real spend is a small fraction of that. Spend to date (7 Nov 2026): <strong>$0.22</strong> month-to-date, forecast $0.22 for the month, budget status OK against the $50 budget; $179.78 of free-plan credits remain. Most of it is the ALB, then VPC public IPv4, RDS and EC2.</p>
+<p><img alt="Billing and Cost Management dashboard, 7 Nov 2026" src="screenshots/budget-dashboard.png" /></p>
+<p><img alt="Cost and usage with credits remaining, 7 Nov 2026" src="screenshots/cost-and-usage.png" />
+Running cost while up is about $0.06/h for NAT + RDS + ALB; <code>make pause</code> removes most of it (ALB and public IPv4 still bill about $0.03/h).</p>
+<h2 id="s9">9. AI-DLC evidence</h2>
+<p><code>AI-DLC-LOG.md</code> (one entry per bolt), commits by phase (<code>inception/construction/operations</code>), <code>docs/bolts/</code>. Incidents recorded in the log:
+a Terraform plan file committed by mistake (no credentials; ignored afterwards), ASG service-linked role propagation delay, a stale state lock after an interrupted apply
+(cleared with <code>force-unlock</code> after confirming no run), pg8000/scramp version mismatch and a worker segfault inside the AWS SDK for pandas layer (both found only on AWS),
+a multi-column long-gap masking bug in the risk engine, a price-fetcher S3 permission, PSX blocking AWS IPs, Bedrock model access.
+Changes the user made to AI proposals (budget $50, apply-after-approval rule, history left as-is) are in the log.</p>
+<h2 id="s10">10. Known limitations</h2>
+<p>No corporate-action adjustment (flag and exclude); no custom domain, and CloudFront-to-ALB is HTTP; RDS TLS is encrypted but the CA is not verified;
+the <code>ingest-missing</code> alarm uses a 2-day window so weekends can trigger it; the price fetch depends on an operator laptop; single-AZ RDS.
+Operations: <code>docs/RUNBOOK.md</code>.</p>
+<h2 id="s11">11. Teardown</h2>
+<p>Steps from docs/SPEC.md section 19 (disable schedule, force_destroy buckets, <code>terraform destroy</code>, check leftovers, destroy bootstrap last, delete deployer user);
+after grading, the stack will be torn down following these steps and a final cleanup screenshot added (Tag Editor <code>Project=risklens</code> returns nothing).</p></body></html>

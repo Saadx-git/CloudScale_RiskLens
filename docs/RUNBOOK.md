@@ -5,7 +5,7 @@ Region us-east-1, CLI profile `risklens`. Site: https://d32ly73nf0mk2u.cloudfron
 ## Pause and resume
 - `make pause` (scripts/pause.sh): disables the price-fetch schedule, ASG to 0, stops RDS and the NAT instance. ALB and public IPv4 still bill (about $0.03/h).
 - `make resume` (scripts/resume.sh): starts NAT and RDS, waits for RDS (about 5 min), moves `pending/daily/*` into `prices/daily/` (this triggers ingest + nightly), ASG to 2 (about 4 min to healthy), and **re-enables the schedule**.
-  The PSX fetch from AWS does not work (PSX refuses AWS IPs), so after every resume run `python3 scripts/schedule_state.py DISABLED`.
+  The PSX fetch from AWS does not work (PSX refuses AWS IPs), so the EventBridge schedule stays disabled; `make resume` no longer turns it on. Risk alerts run in the nightly job, which prices-ingest queues after each daily file (laptop cron, or `resume.sh` loading parked files).
 - **RDS 7-day auto-restart:** AWS restarts a stopped RDS instance after 7 days. If the project stays paused longer than that, RDS (and its cost) comes back on its own; stop it again with `aws rds stop-db-instance --db-instance-identifier risklens-db --profile risklens`, or re-run `make pause`.
 
 ## Daily price fetch (laptop)
