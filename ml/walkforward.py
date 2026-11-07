@@ -153,7 +153,8 @@ def mean_drifts(frame, dates, folds):
 
 
 def main():
-    from ml.build_dataset import ROOT as _r, load_prices, wide  # noqa: F401
+    from ml.build_dataset import ROOT as _r  # noqa: F401
+    from ml.build_dataset import load_prices, wide
     from ml.features import training_frame
     px, vol, sus = wide(load_prices())
     frame = training_frame(px, vol, sus)
@@ -193,7 +194,6 @@ def finalize(table, dates, val_start):
            "hyperparameters": {k: v for k, v in params.items() if k != "eval_metric"} | {"eval_metric": "rmse"},
            "num_round": fixed if win else MAX_ROUNDS, "early_stopping_rounds": None if win else ES_ROUNDS,
            "shrink": r["5"]["final"]["shrink"], "csv_weights": bool(hl)}
-    first = {h: next(iter(table.values()))[h] for h in ("5", "21")}
     comparison = [{"variant": k, "horizons": {h: {m: v[h][m] for m in ("mae", "rmse", "direction_accuracy", "band_coverage",
                                                                        "mae_vs_zero")} for h in ("5", "21")}}
                   for k, v in sorted(table.items(), key=lambda kv: score_of(kv[1]))]

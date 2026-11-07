@@ -96,6 +96,7 @@ def inference_rows(prices: pd.DataFrame, as_of, volume: pd.DataFrame | None = No
     df = _long(_panel(prices, volume), pd.Index([t]), prices).droplevel("date")
     df = df.reorder_levels(["series", "horizon"]).sort_index()
     df = df.loc[[(s, h) for s in SERIES for h in HORIZONS]]
+    df.index = pd.MultiIndex.from_tuples([(s, int(h)) for s, h in df.index], names=["series", "horizon"])  # horizon is a float feature
     return df[FEATURES + ["close"]].assign(vol_21=df["vol_21"])
 
 
