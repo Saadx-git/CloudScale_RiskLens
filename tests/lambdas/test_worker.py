@@ -114,5 +114,6 @@ def test_forecast_failure_never_fails_nightly(loaded, monkeypatch):
 
     res = run_nightly(loaded, {}, lambda *a: "m", RiskConfig(), invoke=boom, feats=FakeFeats, fmeta=FMETA)
     assert res["snapshots"] == 1 and "endpoint down" in res["forecast"]["error"]
-    monkeypatch.delenv("FORECAST_ENDPOINT", raising=False); monkeypatch.delenv("SAGEMAKER_ENDPOINT", raising=False)
+    monkeypatch.delenv("FORECAST_ENDPOINT", raising=False)
+    monkeypatch.delenv("SAGEMAKER_ENDPOINT", raising=False)
     assert run_nightly(loaded, {}, lambda *a: "m", RiskConfig())["forecast"] == {"skipped": True}
