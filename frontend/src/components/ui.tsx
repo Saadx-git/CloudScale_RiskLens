@@ -21,12 +21,14 @@ export function CountUp({ value, format = (n: number) => n.toLocaleString(), dur
   return <>{format(shown)}</>;
 }
 
-const reveal = { hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0 } };
+const reveal = { hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, x: 0, scale: 1 } };
+const START = { up: { opacity: 0, y: 48, scale: 0.97 }, left: { opacity: 0, x: -64 }, right: { opacity: 0, x: 64 } };
 
-/** Scroll-triggered fade/slide reveal; `delay` staggers siblings. */
-export function Reveal({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
+/** Scroll-triggered reveal (slides up, or in from the left/right); `delay` staggers siblings. Transform + opacity only, so it stays on the GPU. */
+export function Reveal({ children, delay = 0, className = "", from = "up" }: { children: ReactNode; delay?: number; className?: string; from?: keyof typeof START }) {
   return (
-    <motion.div className={className} variants={reveal} initial="hidden" whileInView="show" viewport={{ once: true, margin: "0px 0px -8% 0px" }} transition={{ duration: 0.5, delay, ease: [0.16, 1, 0.3, 1] }}>
+    <motion.div className={className} variants={{ hidden: START[from], show: reveal.show }} initial="hidden" whileInView="show"
+      viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.75, delay, ease: [0.16, 1, 0.3, 1] }} style={{ willChange: "transform, opacity" }}>
       {children}
     </motion.div>
   );
@@ -84,7 +86,7 @@ export function StatTile({ label, value, format, sub, tone = "neutral", delay = 
   return (
     <Reveal delay={delay} className="h-full">
       <motion.div whileHover={{ y: -3 }} className="card relative h-full overflow-hidden transition-[border-color,box-shadow] duration-300 hover:border-[#2c4a63] hover:shadow-[0_0_28px_-6px_rgba(47,192,166,.4)]">
-        <div className="pointer-events-none absolute -right-8 -top-8 h-20 w-20 rounded-full bg-brand/10 blur-2xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[radial-gradient(circle,rgba(47,192,166,.16),transparent_70%)]" aria-hidden="true" />
         <div className="label">{label}</div>
         <div className={`mt-1.5 truncate font-mono text-xl font-semibold tabular-nums ${TONE_TEXT[tone]}`}>
           {value == null ? "-" : <CountUp value={value} format={format} />}

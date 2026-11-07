@@ -162,3 +162,12 @@ def test_real_bedrock_falls_back_when_primary_unavailable(monkeypatch):
     import pytest
     with pytest.raises(bedrock.BedrockError):
         b.interpret_scenario("x")
+
+
+async def test_opt_in_resubscribes_current_email(client, h1):
+    from app.services import notify
+    n = notify.get_notifier()
+    await client.patch("/api/v1/me", json={"alert_opt_in": True}, headers=h1)
+    n.subscriptions.clear()  # e.g. the first subscription went to an outdated address
+    await client.patch("/api/v1/me", json={"alert_opt_in": True}, headers=h1)
+    assert len(n.subscriptions) == 1  # re-ticking subscribes again instead of trusting the stored ARN

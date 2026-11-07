@@ -27,6 +27,13 @@ async def me(user: CurrentUser = Depends(current_user), session: AsyncSession = 
     return {**r, "is_admin": user.is_admin}
 
 
+def _quiet_unsubscribe(n, arn: str) -> None:
+    try:
+        n.unsubscribe(arn)
+    except Exception:  # noqa: BLE001 - a pending/expired subscription may refuse; opting out must still succeed
+        pass
+
+
 @router.patch("/me")
 async def patch_me(body: ProfilePatch, user: CurrentUser = Depends(current_user),
                    session: AsyncSession = Depends(get_session)):
@@ -34,10 +41,15 @@ async def patch_me(body: ProfilePatch, user: CurrentUser = Depends(current_user)
                                  {"u": user.id})).one()
     n = notify.get_notifier()
     arn = row.sns_subscription_arn
-    if body.alert_opt_in and not arn:
-        arn = await asyncio.to_thread(n.subscribe, user.email, user.id)
-    elif not body.alert_opt_in and arn:
-        await asyncio.to_thread(n.unsubscribe, arn)
+    if body.alert_opt_in:
+        # always (re)subscribe the CURRENT email: SNS returns the same ARN for an existing subscription, re-sends the
+        # confirmation while it is pending, and a changed email gets a fresh subscription (the old one is dropped)
+        new = await asyncio.to_thread(n.subscribe, user.email, user.id)
+        if arn and arn != new:
+            await asyncio.to_thread(_quiet_unsubscribe, n, arn)
+        arn = new
+    elif arn:
+        await asyncio.to_thread(_quiet_unsubscribe, n, arn)
         arn = None
     await session.execute(text("UPDATE users SET alert_opt_in = :o, sns_subscription_arn = :a WHERE id = :u"),
                           {"o": body.alert_opt_in, "a": arn, "u": user.id})

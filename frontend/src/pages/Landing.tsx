@@ -10,7 +10,7 @@ const SOFT = "text-ink-soft";
 const BTN = "btn !px-5 !py-3";
 const GHOST = "btn-ghost !px-5 !py-3";
 const SECTION = "scroll-mt-20 py-14 md:py-20";
-const GLASS = "rounded-2xl border border-line bg-surface/70 backdrop-blur";
+const GLASS = "rounded-2xl border border-line bg-surface/90";
 
 const NAV = [["features", "Features"], ["story", "Story"], ["how", "How it works"], ["faq", "FAQ"]] as const;
 
@@ -86,7 +86,7 @@ export default function Landing() {
   const reduce = useReducedMotion();
   useEffect(() => { currentUser().then((u) => setSignedIn(!!u)); }, []);
   const market = useMarket();
-  const { scrollY } = useScroll();
+  const { scrollY, scrollYProgress } = useScroll();
   const glowY = useTransform(scrollY, [0, 700], [0, reduce ? 0 : 140]);
   const mockY = useTransform(scrollY, [0, 700], [0, reduce ? 0 : -50]);
   const go = (id: string) => (e: React.MouseEvent) => {
@@ -104,9 +104,10 @@ export default function Landing() {
     );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-8">
+    <div className="mx-auto max-w-6xl overflow-x-clip px-4 pb-8">
       {/* the only nav on this page */}
-      <nav aria-label="Page sections" className="sticky top-0 z-30 -mx-4 border-b border-line bg-bg/80 px-4 py-2 backdrop-blur">
+      <nav aria-label="Page sections" className="sticky top-0 z-30 -mx-4 border-b border-line bg-bg/95 px-4 py-2">
+        <motion.div style={{ scaleX: scrollYProgress }} className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-gradient-to-r from-brand to-cyan-300" aria-hidden="true" />
         <div className="flex items-center gap-4 text-sm">
           <a href="#top" onClick={go("top")} className="flex items-center gap-2 text-lg font-bold text-brand"><Logo className="h-7 w-7" />RiskLens</a>
           <div className="ml-4 hidden gap-5 sm:flex">
@@ -128,8 +129,8 @@ export default function Landing() {
 
       {/* 1. hero */}
       <section id="top" className="relative scroll-mt-20 py-12 md:py-20">
-        <motion.div style={{ y: glowY }} className="pointer-events-none absolute -left-32 -top-10 h-96 w-96 rounded-full bg-brand/20 blur-[110px]" aria-hidden="true" />
-        <motion.div style={{ y: glowY }} className="pointer-events-none absolute -right-24 top-24 h-80 w-80 rounded-full bg-sky-500/15 blur-[110px]" aria-hidden="true" />
+        <motion.div style={{ y: glowY, willChange: "transform" }} className="pointer-events-none absolute -left-40 -top-24 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(47,192,166,.22),transparent_65%)]" aria-hidden="true" />
+        <motion.div style={{ y: glowY, willChange: "transform" }} className="pointer-events-none absolute -right-32 top-10 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(56,189,248,.16),transparent_65%)]" aria-hidden="true" />
         <div className="grid-bg pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" aria-hidden="true" />
         <div className="relative grid items-center gap-10 lg:grid-cols-2">
           <motion.div className="space-y-5" initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
@@ -142,8 +143,8 @@ export default function Landing() {
             <div className="flex flex-wrap gap-3">{cta()}</div>
             {!signedIn && <p className={`text-xs ${SOFT}`}>Sign-up needs only an email address; we send a verification code.</p>}
           </motion.div>
-          <motion.div style={{ y: mockY }}>
-            <motion.div animate={reduce ? undefined : { y: [0, -10, 0] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+          <motion.div style={{ y: mockY, willChange: "transform" }}>
+            <motion.div animate={reduce ? undefined : { y: [0, -10, 0] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }} style={{ willChange: "transform" }}
               className="rounded-2xl border border-[#2a3c58] bg-surface/60 p-2 shadow-[0_30px_80px_-20px_rgba(47,192,166,.35)]"><DashboardMock /></motion.div>
           </motion.div>
         </div>
@@ -187,13 +188,13 @@ export default function Landing() {
         <ol className="mx-auto max-w-5xl space-y-14">
           {STORY.map((c, i) => (
             <li key={c.n} className={`grid items-center gap-8 md:grid-cols-2 ${i % 2 ? "md:[&>div:first-child]:order-2" : ""}`}>
-              <Reveal className="space-y-3">
+              <Reveal className="space-y-3" from={i % 2 ? "right" : "left"}>
                 <p className="flex items-center gap-2 text-sm font-medium text-brand"><IconBadge name={c.icon} />{c.tag}</p>
                 <h3 className="text-xl font-bold md:text-2xl">{c.title}</h3>
                 <p className="text-slate-300">{c.text}</p>
                 <p className="rounded-lg border-l-4 border-brand bg-brand/5 px-3 py-2 text-sm font-medium">{c.solved}</p>
               </Reveal>
-              <Reveal delay={0.1}>
+              <Reveal delay={0.12} from={i % 2 ? "left" : "right"}>
                 <div className="overflow-hidden rounded-2xl border border-line shadow-[0_0_40px_-12px_rgba(47,192,166,.35)]"><Scene n={c.n} /></div>
               </Reveal>
             </li>
@@ -286,7 +287,7 @@ export default function Landing() {
       {/* final CTA */}
       <Reveal>
         <section className="relative overflow-hidden rounded-3xl border border-brand/30 bg-gradient-to-br from-raised via-[#0b2a2d] to-raised px-5 py-14 text-center md:px-10">
-          <div className="pointer-events-none absolute left-1/2 top-0 h-48 w-96 -translate-x-1/2 rounded-full bg-brand/20 blur-[90px]" aria-hidden="true" />
+          <div className="pointer-events-none absolute left-1/2 top-0 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,rgba(47,192,166,.22),transparent_65%)]" aria-hidden="true" />
           <h2 className="relative text-3xl font-bold tracking-tight md:text-4xl">Know your risk before the market tells you.</h2>
           <p className="relative mx-auto mt-3 max-w-xl text-slate-300">Import your holdings, see your numbers and stress-test the bad days. It is free and takes a few minutes.</p>
           <div className="relative mt-6 flex flex-wrap justify-center gap-3">{cta()}</div>
