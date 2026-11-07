@@ -20,6 +20,11 @@ LIMIT_METRICS = {
 }
 
 
+
+def _endpoint() -> str:
+    # Terraform sets SAGEMAKER_ENDPOINT on all Lambdas; FORECAST_ENDPOINT overrides it (tests)
+    return os.environ.get("FORECAST_ENDPOINT") or os.environ.get("SAGEMAKER_ENDPOINT", "")
+
 def snapshot_values(r: dict) -> dict:
     return {"market_value": r["allocation"]["market_value"], "var95_1d": r["var"]["var95_1d"],
             "max_drawdown": r["max_drawdown"], "hhi": r["concentration"]["hhi"],
@@ -71,7 +76,7 @@ def _sagemaker_invoke(csv_body: str) -> list[float]:
 
     import boto3
 
-    r = boto3.client("sagemaker-runtime").invoke_endpoint(EndpointName=os.environ["FORECAST_ENDPOINT"], ContentType="text/csv", Body=csv_body)
+    r = boto3.client("sagemaker-runtime").invoke_endpoint(EndpointName=_endpoint(), ContentType="text/csv", Body=csv_body)
     return [float(x) for x in re.split(r"[,\s]+", r["Body"].read().decode().strip()) if x]  # newline- or comma-separated
 
 
@@ -124,7 +129,7 @@ def run_forecast(conn, px: pd.DataFrame, as_of, invoke, feats=None, meta=None) -
 def forecast_step(conn, px, as_of, invoke=None, feats=None, meta=None) -> dict:
     """Never raises: a forecast failure must not fail the nightly job (logged + ForecastFailures metric)."""
     if invoke is None:
-        if not os.environ.get("FORECAST_ENDPOINT"):
+        if not _endpoint():
             return {"skipped": True}
         invoke = _sagemaker_invoke
     try:
