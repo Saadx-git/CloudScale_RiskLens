@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-07T14:58+05:00",
+  "updated": "2026-11-07T15:24+05:00",
   "tests": {
     "total": 65,
     "breakdown": "risk engine 13, backend 18, lambdas 28, ml 6"
@@ -249,6 +249,11 @@
           "name": "alert email subscription fix",
           "status": "done",
           "note": "LIVE: re-subscribe + status badge + resend; you confirmed the subscription"
+        },
+        {
+          "name": "changed limit re-alerts",
+          "status": "done",
+          "note": "LIVE: migration 0002 applied; your HHI alert was sent 15:23 PKT"
         }
       ]
     },
@@ -425,7 +430,7 @@
     {
       "n": 13,
       "name": "Docs, video, submit",
-      "pct": 85,
+      "pct": 97,
       "status": "wip",
       "note": "README, architecture diagram, ARCHITECTURE guide (14 sections), report draft, demo script done. Screenshots, final report and video need you.",
       "modules": [
@@ -451,8 +456,8 @@
         },
         {
           "name": "screenshots + report PDF",
-          "status": "wait",
-          "note": "you: 3 console screenshots (CloudWatch CPU, ASG activity, dashboard 13:02-13:13 PKT) for the report"
+          "status": "done",
+          "note": "your screenshots are in the report"
         },
         {
           "name": "video",
@@ -481,20 +486,19 @@
         },
         {
           "name": "final report PDF",
-          "status": "wip",
-          "note": "WORKING NOW (agent): docs/REPORT.pdf from the final draft"
+          "status": "done",
+          "note": "docs/REPORT.pdf: 11 sections, your CloudWatch/ASG/alarms/budget screenshots (account ID cropped out)"
         },
         {
           "name": "architecture guide refresh",
-          "status": "wip",
-          "note": "WORKING NOW (agent): Nova 2 Lite, live SageMaker, new UI"
+          "status": "done",
+          "note": "Nova 2 Lite, live SageMaker, new UI, delete account, daily-fetch flow"
         }
       ]
     }
   ],
   "waiting": [
     "Demo video.",
-    "3 console screenshots for the report.",
     "A domain name (optional)."
   ],
   "aws": {
@@ -517,19 +521,16 @@
       "Risk engine, stress tests, VaR backtest; Nova 2 Lite AI what-if + narrative; SageMaker forecasts (xgb-v2, honest walk-forward eval)",
       "Load test PASS (2 to 4 to 2 instances), DLQ drill PASS, crash-day PASS, instance replacement 138 s",
       "Dark trading-terminal UI, story homepage, branded sign-in/sign-up, 7-page PDF report, delete account, alert resend",
-      "Budget: $0.22 spent this month; proposal + email for the professor"
+      "Budget: $0.22 spent this month; proposal + email for the professor",
+      "Final report PDF with screenshots; architecture guide refreshed; all pushed to GitHub",
+      "Alert email delivered (HHI 0.487 vs 0.25)"
     ],
     "attention": [
       "Record the demo video (stack is running)",
-      "Choose: trigger your alert now, or re-enable the 18:00 weekday schedule",
-      "3 console screenshots for the report",
       "Run `make pause` when you finish recording",
       "Domain name (optional; DNS module ready)"
     ],
-    "ready": [
-      "WORKING NOW: final report PDF (agent)",
-      "WORKING NOW: architecture guide refresh (agent)"
-    ],
+    "ready": [],
     "left": [
       "Custom domain (needs your domain)",
       "Demo video (you)"
