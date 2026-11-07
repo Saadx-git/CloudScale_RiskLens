@@ -26,6 +26,9 @@ def test_nightly_writes_regime_snapshot_and_alerts_once(loaded):
     assert db.rows(loaded, "SELECT status FROM jobs WHERE id = :j", j=job)[0]["status"] == "done"
     res2 = process_job(loaded, {"job_id": make_job(loaded, "nightly")}, pub, RiskConfig())
     assert res2["alerts"] == 0 and len(published) == 1  # 24 h de-duplication
+    loaded.run("UPDATE alert_limits SET threshold = 0.0002, updated_at = now()")  # the user changed the limit
+    res3 = process_job(loaded, {"job_id": make_job(loaded, "nightly")}, pub, RiskConfig())
+    assert res3["alerts"] == 1 and len(published) == 2  # a changed limit alerts again
 
 
 def test_nightly_without_job_row_creates_one(loaded):

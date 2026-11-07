@@ -1,10 +1,16 @@
 """Build docs/REPORT.pdf from docs/REPORT.md (markdown -> styled HTML -> headless Chrome)."""
-import re, subprocess, pathlib, markdown
+import pathlib
+import re
+import subprocess
+
+import markdown
+
 D = pathlib.Path(__file__).resolve().parent.parent / "docs"
 md = (D / "REPORT.md").read_text()
 md = re.sub(r"^# .*\n", "", md, count=1)  # cover page carries the title
 md = re.sub(r"^CS-4075 CloudScale semester project.*\n", "", md, count=1, flags=re.M)
 md = re.sub(r"^([^|\n][^\n]*)\n(\|)", r"\1\n\n\2", md, flags=re.M)  # python-markdown needs a blank line before tables
+md = re.sub(r"^(\|[^\n]*)\n([^|\n])", r"\1\n\n\2", md, flags=re.M)
 body = markdown.markdown(md, extensions=["tables", "fenced_code", "md_in_html"])
 # section numbers come from the headings themselves ("## 1. Description")
 toc = "".join(f'<li><a href="#s{i}">{t}</a></li>' for i, t in enumerate(re.findall(r"<h2>(.*?)</h2>", body), 1))

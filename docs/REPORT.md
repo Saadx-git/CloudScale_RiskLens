@@ -24,7 +24,7 @@ Data: real dataset of 46,322 rows, 2017-01-02 to 2026-11-06, 19 series, 0 reject
 | 5 Serverless | 5 Lambdas: price-fetcher, prices-ingest, csv-ingest, analysis-worker, market-api (+ HTTP API with throttling) | function list, a CloudWatch invocation |
 | 6 Messaging | SQS jobs queue + DLQ (maxReceiveCount 3), SNS for user alerts and ops alarms | queue config, DLQ drill, alert email |
 | 7 Identity | Cognito (PKCE, `admin` group, self sign-up, managed login v2 with dark branding), 9 least-privilege IAM roles, no wildcard actions, no AdministratorAccess | user pool, role policy |
-| 8 Monitoring/Cost | CloudWatch dashboard + 14 alarms (counted with `describe-alarms`), AWS Budget $50 with 50/80/100% alerts, `make pause`/`resume` | dashboard, alarms, dated budget screenshot |
+| 8 Monitoring/Cost | CloudWatch dashboard + 14 alarms (12 defined in Terraform, 2 created by the target-tracking scaling policy; counted with `describe-alarms`), AWS Budget $50 with 50/80/100% alerts, `make pause`/`resume` | dashboard, alarms, dated budget screenshot |
 | 9 Version control | Private GitHub repo, one commit per step, `AI-DLC-LOG.md` | git log, log file |
 | 10 AI/ML | Bedrock Amazon Nova 2 Lite (`us.amazon.nova-2-lite-v1:0`, Nova Lite fallback) for what-if parsing and the narrative; SageMaker XGBoost for forecasting | what-if run, evaluation table |
 

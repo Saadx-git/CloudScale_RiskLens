@@ -119,6 +119,7 @@ CREATE TABLE alert_limits (
   metric TEXT NOT NULL CHECK (metric IN ('var95_1d_pct','max_drawdown','hhi','single_asset_weight')),
   threshold NUMERIC(10,4) NOT NULL,
   active BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),   -- a changed limit restarts the 24 h alert de-duplication
   UNIQUE (portfolio_id, metric)
 );
 

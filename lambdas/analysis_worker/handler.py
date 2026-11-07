@@ -60,7 +60,8 @@ def check_alerts(conn, portfolio_id, user_id, snap: dict, publish) -> list[dict]
         value, threshold = float(getter(snap)), float(lim["threshold"])
         if not breached(value, threshold):
             continue
-        if db.rows(conn, "SELECT 1 AS x FROM alert_events WHERE limit_id = :l AND sent_at > now() - interval '24 hours'",
+        if db.rows(conn, "SELECT 1 AS x FROM alert_events WHERE limit_id = :l AND sent_at > greatest(now() - interval '24 hours', "
+                   "(SELECT updated_at FROM alert_limits WHERE id = :l))",
                    l=lim["id"]):
             continue
         msg_id = publish(f"RiskLens alert: {label}", f"Your limit on {label} was breached: value {value:.4f}, "

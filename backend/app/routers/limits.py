@@ -28,7 +28,9 @@ async def put_limits(body: list[LimitIn], p: dict = Depends(owned_portfolio), se
     for lim in body:
         await session.execute(text("""INSERT INTO alert_limits (portfolio_id, metric, threshold, active)
             VALUES (:p, :m, :t, :a) ON CONFLICT (portfolio_id, metric)
-            DO UPDATE SET threshold = EXCLUDED.threshold, active = EXCLUDED.active"""),
+            DO UPDATE SET threshold = EXCLUDED.threshold, active = EXCLUDED.active,
+                updated_at = CASE WHEN (alert_limits.threshold, alert_limits.active) IS DISTINCT FROM (EXCLUDED.threshold, EXCLUDED.active)
+                                  THEN now() ELSE alert_limits.updated_at END"""),
                               {"p": p["id"], "m": lim.metric, "t": lim.threshold, "a": lim.active})
     await session.commit()
     return await _limits(session, p["id"])
