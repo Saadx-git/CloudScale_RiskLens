@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -r backend/requirements-dev.txt pg8000 beautifulsoup4 reportlab
+      - run: pip install -r backend/requirements-dev.txt pg8000 beautifulsoup4 reportlab xgboost==1.7.6  # xgboost: ML tests (matches the SageMaker 1.7-1 container)
       - run: |
           for db in risklens_test risklens_lambda; do PGPASSWORD=localdev psql -h localhost -p 5433 -U risklens -d risklens -c "CREATE DATABASE $db"; done
       - run: ruff check .
