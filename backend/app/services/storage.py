@@ -19,6 +19,13 @@ def cloudfront_sign(url: str, private_key_pem: str, key_pair_id: str, expires_at
 
 
 class FakeStorage:
+    def __init__(self):
+        self.deleted: list[tuple[str, str]] = []
+
+    def delete_prefix(self, bucket: str, prefix: str) -> int:
+        self.deleted.append((bucket, prefix))
+        return 0
+
     def presign_put(self, bucket: str, key: str, content_type: str, metadata: dict | None = None,
                     expires: int = 300) -> dict:
         return {"url": f"http://fake-s3/{bucket}/{key}", "headers": {"Content-Type": content_type,
@@ -47,6 +54,15 @@ class S3Storage:
         url = self._c.generate_presigned_url("put_object", Params=params, ExpiresIn=expires)
         headers = {"Content-Type": content_type, **{f"x-amz-meta-{k}": v for k, v in (metadata or {}).items()}}
         return {"url": url, "headers": headers}
+
+    def delete_prefix(self, bucket: str, prefix: str) -> int:
+        n = 0
+        for page in self._c.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
+            keys = [{"Key": o["Key"]} for o in page.get("Contents", [])]
+            if keys:
+                self._c.delete_objects(Bucket=bucket, Delete={"Objects": keys, "Quiet": True})
+                n += len(keys)
+        return n
 
     def presign_get(self, bucket: str, key: str, expires: int = 900) -> str:
         return self._c.generate_presigned_url("get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=expires)

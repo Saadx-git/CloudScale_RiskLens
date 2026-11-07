@@ -52,10 +52,10 @@
 </main>
 <script type="application/json" id="data">
 {
-  "updated": "2026-11-07T13:48+05:00",
+  "updated": "2026-11-07T14:19+05:00",
   "tests": {
-    "total": 62,
-    "breakdown": "risk engine 13, backend 15, lambdas 28, ml 6"
+    "total": 63,
+    "breakdown": "risk engine 13, backend 16, lambdas 28, ml 6"
   },
   "bolts": [
     {
@@ -274,7 +274,7 @@
     {
       "n": 7,
       "name": "Messaging, jobs, alerts",
-      "pct": 88,
+      "pct": 90,
       "status": "wip",
       "note": "All job types verified on real data on AWS: nightly + alert email, Monte Carlo, stress-all, PDF report with signed download. DLQ drill still to do.",
       "modules": [
@@ -295,8 +295,13 @@
         },
         {
           "name": "DLQ drill",
+          "status": "done",
+          "note": "PASS: poison message to DLQ after 3 receives (14:09), alarm 14:11, purged"
+        },
+        {
+          "name": "alert email subscription fix",
           "status": "wip",
-          "note": "WORKING NOW: poison message on its 3rd receive; reaches the DLQ about 14:10 PKT, then alarm check + cleanup"
+          "note": "WORKING NOW: re-subscribes your real email (old one went to the pre-fix placeholder); rolling out to servers + resend-confirmation button (agent)"
         }
       ]
     },
@@ -356,7 +361,7 @@
     {
       "n": 10,
       "name": "Frontend + CDN + DNS",
-      "pct": 90,
+      "pct": 87,
       "status": "wip",
       "note": "Site live at the CloudFront address (11 pages). Needs real data to look right. DNS waits for a domain.",
       "modules": [
@@ -398,12 +403,22 @@
         {
           "name": "story-style homepage",
           "status": "done",
-          "note": "Meet Ayesha story, features, FAQ (built; deploys with the redesign)"
+          "note": "LIVE: Meet Ayesha story; smooth scroll (blur removed), progress bar"
         },
         {
           "name": "full UI redesign (dark terminal, animations, sidebar)",
+          "status": "done",
+          "note": "LIVE: dark trading terminal, framer-motion, sidebar + bottom tabs, ticker tape"
+        },
+        {
+          "name": "page upgrades: full-width cards, deeper Forecast + Backtest, scroll-linked side slides",
           "status": "wip",
-          "note": "WORKING NOW: framer-motion, ticker tape, sidebar (agent + frontend-design plugin)"
+          "note": "WORKING NOW (agent): KPI tiles unchanged; cards slide in from left/right as you scroll"
+        },
+        {
+          "name": "delete account",
+          "status": "wip",
+          "note": "WORKING NOW (agent): typed DELETE confirmation; removes data, alert subscription and Cognito login"
         }
       ]
     },
@@ -463,7 +478,7 @@
     {
       "n": 13,
       "name": "Docs, video, submit",
-      "pct": 79,
+      "pct": 71,
       "status": "wip",
       "note": "README, architecture diagram, ARCHITECTURE guide (14 sections), report draft, demo script done. Screenshots, final report and video need you.",
       "modules": [
@@ -506,6 +521,11 @@
           "name": "detailed PDF report",
           "status": "done",
           "note": "LIVE: 7-page report with charts (29 KB, checked end-to-end)"
+        },
+        {
+          "name": "tag v1.0 + git push",
+          "status": "ready",
+          "note": "after the final deploy and check (you asked for a push)"
         }
       ]
     }
@@ -542,17 +562,22 @@
       "Branded sign-in / sign-up pages + Create account (live)",
       "7-page detailed PDF report with charts (live)",
       "Story-style homepage (built)",
-      "Load test PASS: 2 to 4 instances, 0.07% errors; crash-day PASS; SageMaker endpoint live"
+      "Load test PASS: 2 to 4 instances, 0.07% errors; crash-day PASS; SageMaker endpoint live",
+      "DLQ drill PASS: poison message to DLQ after 3 receives, alarm fired, purged",
+      "Scale-in back to 2 after the load test",
+      "Concentration alert fired (HHI 0.487 vs 0.25)"
     ],
     "attention": [
-      "Approve the redesign deploy after the screenshots",
+      "After the email fix is live: untick + re-tick email alerts, click the AWS confirmation link",
+      "Approve the final deploy",
       "Domain name (DNS module is ready for it)",
       "Demo video, after I say Everything's Done"
     ],
     "ready": [
-      "WORKING NOW: full UI redesign: dark trading terminal, bold animations, sidebar",
-      "WORKING NOW: DLQ drill (message reaches the DLQ about 14:10)",
-      "NEXT: you review redesign screenshots, then deploy, final check, tag v1.0, then 'Everything's Done'"
+      "WORKING NOW: page upgrades (full-width cards, deeper Forecast/Backtest, scroll-linked slides)",
+      "WORKING NOW: delete account + resend-confirmation button",
+      "WORKING NOW: email-fix rollout to servers",
+      "NEXT: one deploy (your approval), final end-to-end check, tag v1.0, git push, then 'Everything's Done'"
     ],
     "left": [
       "Final report PDF from the draft"

@@ -54,12 +54,12 @@ Criteria (SPEC s15/s17): ASG CPU > 50%, scale-out to 3-4 instances, scale-in aft
 | Locust requests / failures / p95 | 20,972 / 14 (0.07%, ALB 502s while new instances registered) / 3.5 s |
 | Peak ASG average CPU | 98.4% (alarm `risklens-asg-cpu-high` went ALARM 13:11, OK 13:13 PKT) |
 | Desired capacity peak, time to scale out | 4 (2 instances launched together at 08:09:38 UTC, about 7 min into the test) |
-| Scale-in observed (desired back to 2) | TODO |
+| Scale-in observed | yes: desired 4 -> 3 at 08:31 UTC, then back to 2 |
 | ALB TargetResponseTime p95 peak, target 5xx | 3.9 s, 0 target 5xx |
 Screenshots TODO: CPU climbing, ASG scale-out and scale-in, dashboard for the same window.
 
 ## 6. Failure drills
-- **DLQ (bolt 7)** [TODO: `make drill-dlq ARGS="--fast --purge"`]: poison message -> jobs queue -> DLQ after 3 receives -> `risklens-dlq-not-empty` alarm and email. Result: TODO. Note: when this draft was written the DLQ already held 6 messages and the alarm was in ALARM (from failures during the integration review); inspect and clear them first and state their cause here (TODO).
+- **DLQ (bolt 7)**: PASS. A poison message (unknown job type) was sent to the jobs queue at 12:39 PKT; the worker failed it on each receive, and after 3 receives (30-minute visibility timeout) it moved to the DLQ at 14:09; the `risklens-dlq-not-empty` alarm went to ALARM at 14:11 and emailed the ops address; the DLQ was then purged (14:12). Six stale messages from the earlier pandas-layer crash were purged before the drill.
 - **Crash day (bolt 12)**: synthetic -9% day on test date 2030-01-02 (below the 11% suspect guard) -> ingest -> nightly. Result: upload to nightly done in about 24 s; 19 price rows, no suspect flags, regime and 4 snapshots written; cleanup removed only that date (real last date still 2026-11-06). No new alert row: the same limits had already alerted 40 minutes earlier in the integration check and alerts are de-duplicated for 24 h by design. The alert email path itself is proven by integration check 22 and the email received.
 - **Instance failure**: one app instance was terminated; the ALB routed around it and the ASG had a healthy replacement in 138 s (one failed health check of seven).
 

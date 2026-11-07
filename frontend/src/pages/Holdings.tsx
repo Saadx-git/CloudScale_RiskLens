@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Async, Button, ErrorBox, PageHeader, Panel, Table } from "../components/ui";
+import { Async, Button, ErrorBox, PageHeader, Panel, ScrollSlide, Table } from "../components/ui";
 import { api, put, post } from "../lib/api";
 
 interface Row { ticker: string; quantity: string; avg_cost: string }
@@ -43,6 +43,7 @@ export default function Holdings() {
   return (
     <div className="space-y-4">
       <PageHeader title="Holdings" right={<Link className="btn-ghost" to={`/portfolios/${id}`}>View risk dashboard</Link>} />
+      <ScrollSlide from="left">
       <Panel title="Edit holdings" right={<Button variant="ghost" className="!py-1 text-xs" onClick={() => setRows([...rows, { ticker: "", quantity: "", avg_cost: "" }])}>Add row</Button>}>
         <Async q={pf}>{() => (
           <>
@@ -59,12 +60,15 @@ export default function Holdings() {
             {save.error && <div className="mt-2"><ErrorBox error={save.error} /></div>}
           </>)}</Async>
       </Panel>
+      </ScrollSlide>
+      <ScrollSlide from="right">
       <Panel title="Import from CSV" right={<Button variant="ghost" className="!py-1 text-xs" onClick={sample}>Download sample</Button>}>
         <p className="mb-3 text-sm text-ink-soft">Columns: ticker, quantity, avg_cost. Up to 100 rows; replaces the holdings above.</p>
         <input id="csv-file" type="file" accept=".csv,text/csv" onChange={(e) => e.target.files?.[0] && upload.mutate(e.target.files[0])} />
         {upload.error && <div className="mt-2"><ErrorBox error={upload.error} /></div>}
         {jobQ.data && <p className="mt-2 text-sm text-ink">Import {jobQ.data.status}{jobQ.data.status === "failed" && `: ${jobQ.data.result?.errors?.join("; ") ?? jobQ.data.error}`}{jobQ.data.status === "done" && ` (${jobQ.data.result?.imported} holdings)`}</p>}
       </Panel>
+      </ScrollSlide>
     </div>
   );
 }

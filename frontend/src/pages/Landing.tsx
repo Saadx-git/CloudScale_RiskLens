@@ -1,9 +1,9 @@
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { DashboardMock, ICONS, Icon, Logo, Scene } from "../components/landing/art";
 import { useMarket } from "../components/Ticker";
-import { Async, CountUp, Disclaimer, Panel, RegimeBadge, Reveal } from "../components/ui";
+import { Async, CountUp, Disclaimer, Panel, RegimeBadge, Reveal, ScrollSlide } from "../components/ui";
 import { currentUser, signIn, signUp } from "../lib/auth";
 
 const SOFT = "text-ink-soft";
@@ -83,6 +83,7 @@ function Stat({ n }: { n: string }) {
 
 export default function Landing() {
   const [signedIn, setSignedIn] = useState(false);
+  const toast = (useLocation().state as { toast?: string } | null)?.toast;
   const reduce = useReducedMotion();
   useEffect(() => { currentUser().then((u) => setSignedIn(!!u)); }, []);
   const market = useMarket();
@@ -105,6 +106,7 @@ export default function Landing() {
 
   return (
     <div className="mx-auto max-w-6xl overflow-x-clip px-4 pb-8">
+      {toast && <div role="status" className="mt-3 rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-center text-sm text-up">{toast}</div>}
       {/* the only nav on this page */}
       <nav aria-label="Page sections" className="sticky top-0 z-30 -mx-4 border-b border-line bg-bg/95 px-4 py-2">
         <motion.div style={{ scaleX: scrollYProgress }} className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-gradient-to-r from-brand to-cyan-300" aria-hidden="true" />
@@ -188,15 +190,15 @@ export default function Landing() {
         <ol className="mx-auto max-w-5xl space-y-14">
           {STORY.map((c, i) => (
             <li key={c.n} className={`grid items-center gap-8 md:grid-cols-2 ${i % 2 ? "md:[&>div:first-child]:order-2" : ""}`}>
-              <Reveal className="space-y-3" from={i % 2 ? "right" : "left"}>
+              <ScrollSlide className="space-y-3" from={i % 2 ? "right" : "left"}>
                 <p className="flex items-center gap-2 text-sm font-medium text-brand"><IconBadge name={c.icon} />{c.tag}</p>
                 <h3 className="text-xl font-bold md:text-2xl">{c.title}</h3>
                 <p className="text-slate-300">{c.text}</p>
                 <p className="rounded-lg border-l-4 border-brand bg-brand/5 px-3 py-2 text-sm font-medium">{c.solved}</p>
-              </Reveal>
-              <Reveal delay={0.12} from={i % 2 ? "left" : "right"}>
+              </ScrollSlide>
+              <ScrollSlide from={i % 2 ? "left" : "right"}>
                 <div className="overflow-hidden rounded-2xl border border-line shadow-[0_0_40px_-12px_rgba(47,192,166,.35)]"><Scene n={c.n} /></div>
-              </Reveal>
+              </ScrollSlide>
             </li>
           ))}
         </ol>
@@ -209,11 +211,11 @@ export default function Landing() {
         <h2 id="pains-h" className="sr-only">Problems and solutions</h2>
         <ul className="mx-auto grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {PAINS.map(([p, s, ic], i) => (
-            <li key={p}><Reveal delay={(i % 3) * 0.08} className="h-full"><div className={`${CARD} h-full`}>
+            <li key={p}><ScrollSlide from={i % 2 ? "right" : "left"} className="h-full"><div className={`${CARD} h-full`}>
               <IconBadge name={ic} />
               <p className="mt-3 font-semibold">{p}</p>
               <p className={`mt-1 text-sm ${SOFT}`}>{s}</p>
-            </div></Reveal></li>
+            </div></ScrollSlide></li>
           ))}
         </ul>
       </section>
@@ -224,14 +226,14 @@ export default function Landing() {
         <h2 id="feat-h" className="sr-only">Features</h2>
         <ul className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f, i) => (
-            <li key={f.id}><Reveal delay={(i % 4) * 0.07} className="h-full"><div className={`${CARD} h-full`}>
+            <li key={f.id}><ScrollSlide from={i % 2 ? "right" : "left"} className="h-full"><div className={`${CARD} h-full`}>
               <IconBadge name={f.icon} />
               <h3 className="mt-3 font-semibold">{f.title}</h3>
               <p className={`mt-1 text-sm ${SOFT}`}>{f.body}</p>
               <ul className="mt-3 space-y-1.5 text-sm">
                 {f.bullets.map((b) => <li key={b} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" /><span>{b}</span></li>)}
               </ul>
-            </div></Reveal></li>
+            </div></ScrollSlide></li>
           ))}
         </ul>
       </section>
@@ -242,12 +244,12 @@ export default function Landing() {
         <h2 id="how-h" className="sr-only">How it works</h2>
         <ol className="mx-auto grid max-w-4xl gap-4 md:grid-cols-3">
           {STEPS.map(([t, d, ic], i) => (
-            <li key={t}><Reveal delay={i * 0.1} className="h-full"><div className={`${CARD} h-full text-center`}>
+            <li key={t}><ScrollSlide from={i % 2 ? "right" : "left"} className="h-full"><div className={`${CARD} h-full text-center`}>
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-brand ring-1 ring-brand/30"><Icon d={ICONS[ic]} /></div>
               <p className="num mt-3 text-xs font-semibold text-brand">Step {i + 1}</p>
               <h3 className="text-lg font-bold">{t}</h3>
               <p className={`mt-1 text-sm ${SOFT}`}>{d}</p>
-            </div></Reveal></li>
+            </div></ScrollSlide></li>
           ))}
         </ol>
         <Reveal className="mx-auto mt-10 max-w-4xl">

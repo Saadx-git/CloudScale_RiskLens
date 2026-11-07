@@ -1,15 +1,20 @@
 import asyncio
+import logging
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import CurrentUser, current_user
+from ..config import get_settings
 from ..db import get_session
 from ..errors import api_error
-from ..schemas import ProfilePatch
+from ..schemas import DeleteAccountIn, ProfilePatch
 from ..services import notify
 from ..services import risk as risk_svc
+from ..services.storage import get_storage
+
+log = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -22,9 +27,17 @@ async def healthz(session: AsyncSession = Depends(get_session)):
 
 @router.get("/me")
 async def me(user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)):
-    r = (await session.execute(text("SELECT id, email, alert_opt_in, created_at FROM users WHERE id = :u"),
-                               {"u": user.id})).mappings().one()
-    return {**r, "is_admin": user.is_admin}
+    r = (await session.execute(text("SELECT id, email, alert_opt_in, sns_subscription_arn, created_at FROM users "
+                                    "WHERE id = :u"), {"u": user.id})).mappings().one()
+    arn = r["sns_subscription_arn"]
+    sub = "none"
+    if r["alert_opt_in"] and arn:
+        try:
+            sub = await asyncio.to_thread(notify.get_notifier().subscription_status, arn)
+        except Exception:  # noqa: BLE001 - a status lookup must never break /me
+            sub = "unknown"
+    return {**{k: v for k, v in r.items() if k != "sns_subscription_arn"}, "is_admin": user.is_admin,
+            "alert_subscription": sub}
 
 
 def _quiet_unsubscribe(n, arn: str) -> None:
@@ -55,6 +68,35 @@ async def patch_me(body: ProfilePatch, user: CurrentUser = Depends(current_user)
                           {"o": body.alert_opt_in, "a": arn, "u": user.id})
     await session.commit()
     return {"alert_opt_in": body.alert_opt_in}
+
+
+@router.delete("/me")
+async def delete_me(body: DeleteAccountIn, authorization: str | None = Header(default=None),
+                    user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)):
+    cfg = get_settings()
+    arn = (await session.execute(text("SELECT sns_subscription_arn FROM users WHERE id = :u"), {"u": user.id})).scalar()
+    if arn:
+        await asyncio.to_thread(_quiet_unsubscribe, notify.get_notifier(), arn)
+    st = get_storage()
+    for bucket, prefix in ((cfg.uploads_bucket, f"uploads/{user.id}/"), (cfg.reports_bucket, f"reports/{user.id}/")):
+        try:
+            await asyncio.to_thread(st.delete_prefix, bucket, prefix)
+        except Exception:  # noqa: BLE001 - the role may lack s3:DeleteObject/ListBucket; the DB delete must still happen
+            log.warning("could not delete s3://%s/%s", bucket, prefix, exc_info=True)
+    # every user-owned table cascades from users (portfolios, holdings, snapshots, stress, limits, events, jobs, reports, scenarios)
+    await session.execute(text("DELETE FROM users WHERE id = :u"), {"u": user.id})
+    await session.commit()
+    if not (cfg.use_fakes or cfg.dev_auth):
+        try:
+            import boto3
+
+            token = (authorization or "")[7:].strip()
+            await asyncio.to_thread(boto3.client("cognito-idp", region_name=cfg.region).delete_user, AccessToken=token)
+        except Exception as e:  # noqa: BLE001
+            log.warning("cognito delete_user failed", exc_info=True)
+            raise api_error(502, "cognito_delete_failed", "Your data was deleted, but the sign-in account could not be "
+                            "removed. Sign out and contact support to finish.") from e
+    return {"deleted": True}
 
 
 @router.get("/data-status")

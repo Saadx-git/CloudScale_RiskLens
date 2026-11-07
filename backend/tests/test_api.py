@@ -171,3 +171,31 @@ async def test_opt_in_resubscribes_current_email(client, h1):
     n.subscriptions.clear()  # e.g. the first subscription went to an outdated address
     await client.patch("/api/v1/me", json={"alert_opt_in": True}, headers=h1)
     assert len(n.subscriptions) == 1  # re-ticking subscribes again instead of trusting the stored ARN
+
+
+async def test_me_reports_alert_subscription(client, h1):
+    await client.patch("/api/v1/me", json={"alert_opt_in": False}, headers=h1)  # state may carry over from other tests
+    assert (await client.get("/api/v1/me", headers=h1)).json()["alert_subscription"] == "none"
+    await client.patch("/api/v1/me", json={"alert_opt_in": True}, headers=h1)
+    m = (await client.get("/api/v1/me", headers=h1)).json()
+    assert m["alert_subscription"] == "confirmed" and "sns_subscription_arn" not in m
+    await client.patch("/api/v1/me", json={"alert_opt_in": False}, headers=h1)
+    assert (await client.get("/api/v1/me", headers=h1)).json()["alert_subscription"] == "none"
+
+
+async def test_delete_account(client, h1):
+    h2 = auth("victim")
+    from app.db import get_engine
+    from app.services import storage
+    from sqlalchemy import text
+    assert (await client.request("DELETE", "/api/v1/me", json={"confirm": "no"}, headers=h2)).status_code == 422
+    assert (await client.request("DELETE", "/api/v1/me", headers=h2)).status_code == 422
+    p1, p2 = await make_portfolio(client, h1), await make_portfolio(client, h2)
+    r = await client.request("DELETE", "/api/v1/me", json={"confirm": "DELETE"}, headers=h2)
+    assert r.status_code == 200 and r.json() == {"deleted": True}
+    assert len(storage.get_storage().deleted) >= 2
+    assert (await client.get(f"/api/v1/portfolios/{p2}", headers=h2)).status_code == 404
+    assert (await client.get(f"/api/v1/portfolios/{p1}", headers=h1)).status_code == 200
+    async with get_engine().connect() as c:
+        assert (await c.execute(text("SELECT count(*) FROM prices"))).scalar() > 0
+    assert (await client.get("/api/v1/me", headers=h2)).json()["alert_subscription"] == "none"  # fresh empty user

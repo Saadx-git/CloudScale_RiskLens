@@ -70,8 +70,23 @@ data "aws_iam_policy_document" "ec2_app" {
   }
   statement {
     sid       = "ManageAlertSubscriptions"
-    actions   = ["sns:Subscribe", "sns:Unsubscribe", "sns:SetSubscriptionAttributes"]
+    actions   = ["sns:Subscribe", "sns:Unsubscribe", "sns:SetSubscriptionAttributes", "sns:GetSubscriptionAttributes"]
     resources = [local.alerts_topic, "${local.alerts_topic}:*"]
+  }
+  statement {
+    sid       = "DeleteAccountListOwnPrefixes"
+    actions   = ["s3:ListBucket"]
+    resources = [local.uploads_bucket, local.reports_bucket]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["uploads/*", "reports/*"]
+    }
+  }
+  statement {
+    sid       = "DeleteAccountObjects"
+    actions   = ["s3:DeleteObject"]
+    resources = ["${local.uploads_bucket}/uploads/*", "${local.reports_bucket}/reports/*"]
   }
   statement {
     sid       = "InvokeForecastEndpoint"

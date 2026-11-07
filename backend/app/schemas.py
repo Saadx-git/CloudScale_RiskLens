@@ -46,6 +46,10 @@ class ProfilePatch(BaseModel):
     alert_opt_in: bool
 
 
+class DeleteAccountIn(BaseModel):
+    confirm: Literal["DELETE"]
+
+
 class AdminUploadIn(BaseModel):
     date: date
 

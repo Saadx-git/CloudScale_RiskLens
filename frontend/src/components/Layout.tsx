@@ -5,6 +5,7 @@ import { Link, matchPath, NavLink, useLocation, useNavigate, useOutlet } from "r
 import { api } from "../lib/api";
 import { currentUser, isAdmin, signIn, signOut } from "../lib/auth";
 import { Icon, ICONS, Logo } from "./landing/art";
+import DeleteAccountDialog from "./DeleteAccount";
 import Ticker from "./Ticker";
 
 function staleDays(last: string) {
@@ -181,6 +182,7 @@ function MoreSheet({ children, onClose }: { children: ReactNode; onClose: () => 
 
 function AccountMenu({ signedIn, email }: { signedIn: boolean; email?: string }) {
   const [open, setOpen] = useState(false);
+  const [del, setDel] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -203,9 +205,11 @@ function AccountMenu({ signedIn, email }: { signedIn: boolean; email?: string })
             className="absolute right-0 mt-2 w-56 rounded-xl border border-line bg-raised p-1.5 shadow-2xl">
             {email && <p className="truncate px-3 py-2 text-xs text-ink-soft">{email}</p>}
             <button role="menuitem" autoFocus onClick={signOut} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/5 ${ring}`}><Icon d={ICONS.logout} className="h-4 w-4" />Sign out</button>
+            <button role="menuitem" onClick={() => { setOpen(false); setDel(true); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-300 hover:bg-red-400/10 ${ring}`}>Delete account</button>
           </motion.div>
         )}
       </AnimatePresence>
+      {del && <DeleteAccountDialog onClose={() => setDel(false)} />}
     </div>
   );
 }

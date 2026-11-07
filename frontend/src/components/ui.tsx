@@ -1,5 +1,5 @@
-import { animate, motion, useReducedMotion } from "framer-motion";
-import { ButtonHTMLAttributes, ReactNode, useEffect, useId, useState } from "react";
+import { animate, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { ButtonHTMLAttributes, ReactNode, useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "../lib/api";
 
 export type Tone = "up" | "down" | "warn" | "neutral" | "brand";
@@ -31,6 +31,21 @@ export function Reveal({ children, delay = 0, className = "", from = "up" }: { c
       viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.75, delay, ease: [0.16, 1, 0.3, 1] }} style={{ willChange: "transform, opacity" }}>
       {children}
     </motion.div>
+  );
+}
+
+/** Scroll-scrubbed side slide: x/opacity follow scroll progress from off-side into place (scrolling back slides it out). Static under reduced motion. */
+export function ScrollSlide({ children, from = "left", className = "" }: { children: ReactNode; from?: "left" | "right"; className?: string }) {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "center center"] });
+  const x = useTransform(scrollYProgress, [0, 1], [from === "left" ? -160 : 160, 0], { clamp: true });
+  const opacity = useTransform(scrollYProgress, [0, 1], [0, 1], { clamp: true });
+  if (reduce) return <div className={className}>{children}</div>;
+  return (
+    <div className={`overflow-x-clip ${className}`}>
+      <motion.div ref={ref} style={{ x, opacity, willChange: "transform, opacity" }}>{children}</motion.div>
+    </div>
   );
 }
 
