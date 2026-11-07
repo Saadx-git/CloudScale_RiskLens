@@ -59,9 +59,11 @@ Criteria (SPEC s15/s17): ASG CPU > 50%, scale-out to 3-4 instances, scale-in aft
 | Scale-in observed | yes: desired 4 -> 3 at 08:31 UTC, then back to 2 |
 | ALB TargetResponseTime p95 peak, target 5xx | 3.9 s, 0 target 5xx |
 
-<div class="placeholder">Screenshot to be added: ASG average CPU climbing above 50% during the load test (CloudWatch, 13:02-13:13 PKT)</div>
-<div class="placeholder">Screenshot to be added: ASG scale-out (2 to 4 instances) and scale-in activity history</div>
-<div class="placeholder">Screenshot to be added: RiskLens CloudWatch dashboard for the same window</div>
+![RiskLens CloudWatch dashboard during the load test: ASG average CPU peaks at 98.4%, ALB requests near 3k/min, 0 target 5xx (times in UTC; the test ran 08:02-08:13 UTC = 13:02-13:13 PKT)](screenshots/load-test-dashboard.png)
+
+![Auto Scaling group metrics: desired, in-service and total instances rise from 2 to 4 during the load test and return to 2 (UTC)](screenshots/asg-scaling.png)
+
+![CloudWatch alarms (14: 12 from Terraform + 2 target-tracking): the AlarmHigh scale-out and AlarmLow scale-in alarms and the CPU, DLQ and Lambda error alarms](screenshots/cloudwatch-alarms.png)
 
 ## 6. Failure drills
 - **DLQ (bolt 7)**: PASS. A poison message (unknown job type) was sent to the jobs queue at 12:39 PKT; the worker failed it on each receive, and after 3 receives (30-minute visibility timeout) it moved to the DLQ at 14:09; the `risklens-dlq-not-empty` alarm went to ALARM at 14:11 and emailed the ops address; the DLQ was then purged (14:12). Six stale messages from the earlier pandas-layer crash were purged before the drill.
