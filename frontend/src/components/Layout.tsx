@@ -28,6 +28,9 @@ function useStored(key: string, initial: boolean) {
   return [v, set] as const;
 }
 
+// pages that use the full screen width (the user is rolling this out page by page)
+const WIDE = [/^\/portfolios\/[^/]+$/];
+
 export default function Layout() {
   const { pathname } = useLocation();
   const outlet = useOutlet();
@@ -134,7 +137,7 @@ export default function Layout() {
           <div className="border-t border-line bg-surface/60"><Ticker /></div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 md:pb-10">
+        <main className={`mx-auto w-full flex-1 px-4 pb-28 pt-5 md:pb-10 ${WIDE.some((r) => r.test(pathname)) ? "max-w-[1600px] sm:px-8" : "max-w-6xl"}`}>
           {page}
           <footer className="mt-10 border-t border-line pt-4 text-xs text-ink-soft">Analytical output, not investment advice.</footer>
         </main>
