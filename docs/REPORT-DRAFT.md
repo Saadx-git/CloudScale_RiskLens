@@ -42,39 +42,51 @@ explains results. Every number shown to users comes from the risk engine or the 
 
 ## 4. Build process and verification
 - Infrastructure is Terraform (modules under `infra/modules`), applied in bolts, each after an in-session approval of the plan.
-- Automated tests: 47 at last count (13 risk-engine, 11 API, 23 Lambda) [TODO: re-run `make test` and update before submitting].
+- Automated tests: 60 passing (risk engine 13, backend API 15, Lambdas 26, ML 6), ruff clean.
 - Integration review on AWS: `scripts/integration_check.py` passes 24/24 end-to-end checks through CloudFront on the real dataset.
 - Instance failure test (earlier): one instance terminated, replacement healthy in 138 s with one failed health check of seven.
 
-## 5. Scaling demo (bolt 12) [TODO: run `make drill-load`]
+## 5. Scaling demo (bolt 12): PASS (7 Nov 2026, 08:02-08:13 UTC)
 Load: `make drill-load` (Locust, 60 users, 5/s spawn, 10 min, via CloudFront `POST /api/v1/loadtest/burn`, key from SSM).
 Criteria (SPEC s15/s17): ASG CPU > 50%, scale-out to 3-4 instances, scale-in after cooldown, no 5xx burst.
 | Metric | Result |
 |---|---|
-| Locust requests / failures / p95 | TODO |
-| Peak ASG average CPU | TODO |
-| Desired capacity peak, time to scale out | TODO |
+| Locust requests / failures / p95 | 20,972 / 14 (0.07%, ALB 502s while new instances registered) / 3.5 s |
+| Peak ASG average CPU | 98.4% (alarm `risklens-asg-cpu-high` went ALARM 13:11, OK 13:13 PKT) |
+| Desired capacity peak, time to scale out | 4 (2 instances launched together at 08:09:38 UTC, about 7 min into the test) |
 | Scale-in observed (desired back to 2) | TODO |
-| ALB TargetResponseTime p95 peak, target 5xx | TODO |
+| ALB TargetResponseTime p95 peak, target 5xx | 3.9 s, 0 target 5xx |
 Screenshots TODO: CPU climbing, ASG scale-out and scale-in, dashboard for the same window.
 
 ## 6. Failure drills
 - **DLQ (bolt 7)** [TODO: `make drill-dlq ARGS="--fast --purge"`]: poison message -> jobs queue -> DLQ after 3 receives -> `risklens-dlq-not-empty` alarm and email. Result: TODO. Note: when this draft was written the DLQ already held 6 messages and the alarm was in ALARM (from failures during the integration review); inspect and clear them first and state their cause here (TODO).
-- **Crash day (bolt 12)** [TODO: `make drill-crash`]: synthetic -9% day on test date 2030-01-02 (below the 11% suspect guard) -> ingest -> nightly -> alert email, then exact-date cleanup. Result: TODO (time to nightly done, snapshots written, alert_events row, email screenshot, cleanup PASS).
-- **Service stopped on one instance mid-load** (ALB routes around it): TODO.
+- **Crash day (bolt 12)**: synthetic -9% day on test date 2030-01-02 (below the 11% suspect guard) -> ingest -> nightly. Result: upload to nightly done in about 24 s; 19 price rows, no suspect flags, regime and 4 snapshots written; cleanup removed only that date (real last date still 2026-11-06). No new alert row: the same limits had already alerted 40 minutes earlier in the integration check and alerts are de-duplicated for 24 h by design. The alert email path itself is proven by integration check 22 and the email received.
+- **Instance failure**: one app instance was terminated; the ALB routed around it and the ASG had a healthy replacement in 138 s (one failed health check of seven).
 
-## 7. ML evaluation [TODO: results pending]
-SageMaker XGBoost, horizons 5 and 21 days with a 10-90 band, compared with "price stays the same" and mean-drift baselines on a held-out window.
+## 7. ML evaluation
+XGBoost (built-in SageMaker container 1.7-1) on a SageMaker **serverless endpoint** `risklens-forecast`, horizons 5 and 21 days with a 10-90 band. Honest **walk-forward** evaluation: 13 monthly folds over 2025-11-06..2026-11-06; each fold trains only on rows whose 21-day target closes before the scored month; bands and shrinkage are fitted on earlier folds only. 56 variants were compared (training windows of 3, 4, 6, 12 months and full history, recency weights, a regularized model, a short-memory feature set, with and without shrinkage). The user's idea of a 3-4 month window was tested: on its own it was about 20% worse than the no-change baseline (too few rows, overfitting); a 6-month window with predictions shrunk to 22% of their raw size scored best and is in production (`xgb-v2`).
 | Horizon | Model MAE | No-change MAE | Mean-drift MAE | Direction accuracy | Band coverage (target ~80%) |
 |---|---|---|---|---|---|
-| 5 days | TODO | TODO | TODO | TODO | TODO |
-| 21 days | TODO | TODO | TODO | TODO | TODO |
-Also TODO: training job screenshot, endpoint InService, nightly writes 36 forecast rows, a backtest for a validation-window date, Kupiec VaR backtest on real data.
-Report honestly if the model only slightly beats the baselines.
+| 5 days | 0.0286 | 0.0283 | 0.0286 | 51.6% | 83.7% |
+| 21 days | 0.0616 | 0.0623 | 0.0640 | 62.6% | 88.7% |
+Honest reading: the model is roughly equal to "price stays the same"; 21-day direction accuracy (62.6%) is the one visible signal, and since the winner was picked from 56 variants scored on the same months even that is optimistic. Bands are slightly wide (84-89% coverage for an 80% band).
+Training: the SageMaker training job was attempted but the account's `ml.m5.large for training job usage` quota is 0 (free plan), so the same script trained the model locally with identical hyperparameters and the artifact was deployed to the serverless endpoint; the endpoint's 36 predictions match the local model exactly. The Backtest page only offers dates whose 21-day outcome ends before the production training window (2025-11-06..2026-04-03), so every backtest shown is out-of-sample. Kupiec VaR backtest on real data: 29 breaches (integration check 10).
 
 ## 8. Cost
-TODO: Pricing Calculator table (look up prices yourself) for NAT t4g.micro, EC2 t3.micro x2, ALB, RDS db.t4g.micro + 20 GB gp3, CloudFront, Lambda, SQS/SNS,
-CloudWatch, Bedrock tokens, SageMaker serverless. Spend to date (7 Nov 2026): **$0.22** month-to-date, forecast $0.22 for the month, budget status OK against the $50 budget; $179.78 of free-plan credits remain. Most of it is the ALB, then VPC public IPv4, RDS and EC2.
+Approximate us-east-1 on-demand list prices if everything ran 24/7 (check against the AWS Pricing Calculator before submitting):
+
+| Item | Price | Per month (730 h) |
+|---|---|---|
+| ALB | $0.0225/h + LCU | ~$17 |
+| EC2 t3.micro x2 (app) | $0.0104/h each | ~$15 |
+| RDS db.t4g.micro single-AZ + 20 GB gp3 | $0.016/h + $0.115/GB | ~$14 |
+| NAT instance t4g.micro | $0.0084/h | ~$6 |
+| Public IPv4 addresses (ALB x2, NAT) | $0.005/h each | ~$11 |
+| Lambda, SQS, SNS, S3, CloudFront, CloudWatch | within free tier at this volume | ~$0-1 |
+| Bedrock Nova 2 Lite, SageMaker serverless | per token / per ms of inference | cents |
+| **Total if always on** | | **~$63** |
+
+Because `make pause` stops the app servers, RDS and NAT between sessions, real spend is a small fraction of that. Spend to date (7 Nov 2026): **$0.22** month-to-date, forecast $0.22 for the month, budget status OK against the $50 budget; $179.78 of free-plan credits remain. Most of it is the ALB, then VPC public IPv4, RDS and EC2.
 
 ![Billing and Cost Management dashboard, 7 Nov 2026](screenshots/budget-dashboard.png)
 

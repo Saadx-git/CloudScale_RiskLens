@@ -162,7 +162,8 @@ async def evaluation(s: AsyncSession) -> dict | None:
         p = _meta_path().parent / "eval.json"
         if not p.exists():
             return None
-        out = {"model_version": None, "metrics": json.loads(p.read_text())}
+        ev = json.loads(p.read_text())
+        out = {"model_version": ev.get("model_version"), "metrics": ev}
     try:
         out["validation"] = dict(zip(("start", "end"), (str(x.date()) for x in validation_period(load_meta()))))
     except (SageMakerError, KeyError):
