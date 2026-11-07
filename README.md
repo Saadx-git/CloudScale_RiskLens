@@ -1,5 +1,7 @@
 # RiskLens
 
+Demo video: https://youtu.be/LqD3E42H8Ls
+
 Live: https://app.risklens.dpdns.org (Route 53 + ACM HTTPS; also https://d32ly73nf0mk2u.cloudfront.net)
 
 Portfolio risk and forecast lab for Pakistani retail investors (CS-4075 CloudScale project) on AWS.

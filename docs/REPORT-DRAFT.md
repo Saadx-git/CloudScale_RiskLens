@@ -31,6 +31,8 @@ Data: real dataset of 46,322 rows, 2017-01-02 to 2026-11-06, 19 series, 0 reject
 SageMaker vs Bedrock: SageMaker learns numeric patterns from RiskLens's own price history; Bedrock turns language into structured shocks and
 explains results. Every number shown to users comes from the risk engine or the forecast model, never from the LLM.
 
+Demo video: https://youtu.be/LqD3E42H8Ls (also `Risk_Lens_Demo.mp4` in the repository).
+
 Source code: private repository https://github.com/Saadx-git/CloudScale_RiskLens (tag `v1.0`; the course TA is added as a collaborator).
 
 ### Why RiskLens needs each service
