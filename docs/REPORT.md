@@ -31,6 +31,31 @@ Data: real dataset of 46,322 rows, 2017-01-02 to 2026-11-06, 19 series, 0 reject
 SageMaker vs Bedrock: SageMaker learns numeric patterns from RiskLens's own price history; Bedrock turns language into structured shocks and
 explains results. Every number shown to users comes from the risk engine or the forecast model, never from the LLM.
 
+Source code: private repository https://github.com/Saadx-git/CloudScale_RiskLens (tag `v1.0`; the course TA is added as a collaborator).
+
+### Why RiskLens needs each service
+| Service | Why this application needs it |
+|---|---|
+| VPC, subnets, NAT instance | The database and app servers must not be reachable from the internet; app servers still need outbound calls (Bedrock, SageMaker, Cognito keys), hence private subnets with a NAT instance (cheaper than a NAT Gateway for this traffic). |
+| EC2 Auto Scaling + ALB | Risk calculations (VaR, correlation, stress tests) are CPU-heavy NumPy work on every dashboard view; load varies (after market close, before results), so CPU target tracking adds instances under load and the ALB spreads requests and routes around unhealthy servers. |
+| S3 | User-uploaded holdings CSVs, daily price files and generated PDF reports are files, not rows; S3 holds them durably and triggers processing on upload. |
+| CloudFront | Serves the React app and the reports globally over HTTPS, proxies `/api/*` to the ALB (one HTTPS origin, no mixed content) and enforces signed URLs so a user's PDF cannot be opened by others. |
+| RDS PostgreSQL | Portfolios, holdings, prices, snapshots, alerts and jobs are relational (see below). |
+| Lambda (S3 events, API Gateway) | CSV import and price ingest run only when a file arrives; the public market card needs no server. Paying per invocation fits this bursty, event-driven work. |
+| SQS + DLQ | Monte Carlo (thousands of simulations), all-scenario stress runs, PDF reports and the nightly recompute take seconds to minutes; queuing them keeps API responses fast, absorbs bursts and isolates failures (dead-letter queue after 3 attempts). |
+| SNS | Users opt in to email alerts when a risk limit is breached (per-user filter policy); operators receive CloudWatch alarm emails. |
+| Cognito | Investors' portfolios are private, so sign-up, email verification and sign-in are needed; Cognito provides them (PKCE, hosted pages) without hand-rolled auth. |
+| IAM | One role per component with explicit actions and exact ARNs, so a compromised Lambda or server can only touch its own resources. |
+| CloudWatch + Budgets | Dashboards and 12 alarms show health, latency, errors, queue depth and ingest freshness; the $50 budget (alerts at 50/80/100%, set on day one) keeps the project inside the credit. |
+| SageMaker | Price forecasting is a numeric learning problem on RiskLens's own price history (see section 7). |
+| Bedrock | Investors describe scenarios in words ("oil falls 20% and the rupee slides 10%"); an LLM turns them into validated numeric shocks and explains results in plain language. |
+
+**Why relational (RDS PostgreSQL) and not DynamoDB.** The data is highly relational: users own portfolios, portfolios hold assets, assets have daily prices, limits belong to portfolios and alert events to limits, with foreign keys and cascading deletes (deleting an account removes everything it owns in one statement). The core query is analytical: load a holdings x dates price matrix for a date range, join to asset sectors, and aggregate; plus ad-hoc joins for admin and reports. SQL joins, range scans on `(asset_id, date)`, `ON CONFLICT` upserts for idempotent ingest, and transactions fit this directly. In DynamoDB each of these access patterns would need its own denormalized table or index and application-side joins. The data is small (about 50,000 price rows), so a single `db.t4g.micro` handles it; single-AZ was chosen for budget, as the brief allows.
+
+**Versioning and lifecycle rules (and why).** All four buckets have versioning and public access blocked. Uploads bucket: holdings CSVs are only needed until the import Lambda has read them, so objects **expire after 7 days**, old versions after 1 day and incomplete uploads after 1 day: no stale personal data and no storage cost. Reports bucket: PDFs are read soon after creation and rarely afterwards, so they move to **Standard-IA after 30 days and Glacier after 90 days**; old versions expire after 30 days. Data bucket: raw scraped pages under `raw/` are kept for audit but almost never read, so they move to **Standard-IA after 30 days**; old versions expire after 30 days, while the cleaned price files stay in Standard because ingest and retraining read them.
+
+**SageMaker training.** The brief asks for training and deployment on SageMaker. Training jobs were attempted on seven instance types (`ml.m5.large`, `ml.m5.xlarge`, `ml.c5.xlarge`, `ml.m4.xlarge`, `ml.c4.xlarge`, `ml.m6i.large`, `ml.c5.2xlarge`); every attempt returned `ResourceLimitExceeded` with an account quota of 0 instances, because this free-plan account cannot run SageMaker training jobs. `ml/train.py` therefore trains the identical built-in-compatible XGBoost model (same hyperparameters, `xgboost==1.7.6` matching the 1.7-1 container) locally and the artifact is deployed to the SageMaker serverless endpoint `risklens-forecast`, which the app calls nightly and on demand; the endpoint's predictions match the local model exactly. The same script launches the SageMaker training job unchanged once the quota is raised.
+
 ## 3. Key design decisions (with the reason)
 - NAT instance instead of NAT Gateway; t3.micro / db.t4g.micro; serverless inference: all chosen for the $50 cap.
 - This Free Tier account only allows Free-Tier instance types, so the NAT is t4g.micro (t4g.nano was rejected at apply time).

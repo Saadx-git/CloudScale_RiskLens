@@ -90,6 +90,73 @@ Architecture: see the figure below (guide: <code>docs/ARCHITECTURE.html</code>).
 </table>
 <p>SageMaker vs Bedrock: SageMaker learns numeric patterns from RiskLens's own price history; Bedrock turns language into structured shocks and
 explains results. Every number shown to users comes from the risk engine or the forecast model, never from the LLM.</p>
+<p>Source code: private repository https://github.com/Saadx-git/CloudScale_RiskLens (tag <code>v1.0</code>; the course TA is added as a collaborator).</p>
+<h3>Why RiskLens needs each service</h3>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Why this application needs it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VPC, subnets, NAT instance</td>
+<td>The database and app servers must not be reachable from the internet; app servers still need outbound calls (Bedrock, SageMaker, Cognito keys), hence private subnets with a NAT instance (cheaper than a NAT Gateway for this traffic).</td>
+</tr>
+<tr>
+<td>EC2 Auto Scaling + ALB</td>
+<td>Risk calculations (VaR, correlation, stress tests) are CPU-heavy NumPy work on every dashboard view; load varies (after market close, before results), so CPU target tracking adds instances under load and the ALB spreads requests and routes around unhealthy servers.</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>User-uploaded holdings CSVs, daily price files and generated PDF reports are files, not rows; S3 holds them durably and triggers processing on upload.</td>
+</tr>
+<tr>
+<td>CloudFront</td>
+<td>Serves the React app and the reports globally over HTTPS, proxies <code>/api/*</code> to the ALB (one HTTPS origin, no mixed content) and enforces signed URLs so a user's PDF cannot be opened by others.</td>
+</tr>
+<tr>
+<td>RDS PostgreSQL</td>
+<td>Portfolios, holdings, prices, snapshots, alerts and jobs are relational (see below).</td>
+</tr>
+<tr>
+<td>Lambda (S3 events, API Gateway)</td>
+<td>CSV import and price ingest run only when a file arrives; the public market card needs no server. Paying per invocation fits this bursty, event-driven work.</td>
+</tr>
+<tr>
+<td>SQS + DLQ</td>
+<td>Monte Carlo (thousands of simulations), all-scenario stress runs, PDF reports and the nightly recompute take seconds to minutes; queuing them keeps API responses fast, absorbs bursts and isolates failures (dead-letter queue after 3 attempts).</td>
+</tr>
+<tr>
+<td>SNS</td>
+<td>Users opt in to email alerts when a risk limit is breached (per-user filter policy); operators receive CloudWatch alarm emails.</td>
+</tr>
+<tr>
+<td>Cognito</td>
+<td>Investors' portfolios are private, so sign-up, email verification and sign-in are needed; Cognito provides them (PKCE, hosted pages) without hand-rolled auth.</td>
+</tr>
+<tr>
+<td>IAM</td>
+<td>One role per component with explicit actions and exact ARNs, so a compromised Lambda or server can only touch its own resources.</td>
+</tr>
+<tr>
+<td>CloudWatch + Budgets</td>
+<td>Dashboards and 12 alarms show health, latency, errors, queue depth and ingest freshness; the $50 budget (alerts at 50/80/100%, set on day one) keeps the project inside the credit.</td>
+</tr>
+<tr>
+<td>SageMaker</td>
+<td>Price forecasting is a numeric learning problem on RiskLens's own price history (see section 7).</td>
+</tr>
+<tr>
+<td>Bedrock</td>
+<td>Investors describe scenarios in words ("oil falls 20% and the rupee slides 10%"); an LLM turns them into validated numeric shocks and explains results in plain language.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why relational (RDS PostgreSQL) and not DynamoDB.</strong> The data is highly relational: users own portfolios, portfolios hold assets, assets have daily prices, limits belong to portfolios and alert events to limits, with foreign keys and cascading deletes (deleting an account removes everything it owns in one statement). The core query is analytical: load a holdings x dates price matrix for a date range, join to asset sectors, and aggregate; plus ad-hoc joins for admin and reports. SQL joins, range scans on <code>(asset_id, date)</code>, <code>ON CONFLICT</code> upserts for idempotent ingest, and transactions fit this directly. In DynamoDB each of these access patterns would need its own denormalized table or index and application-side joins. The data is small (about 50,000 price rows), so a single <code>db.t4g.micro</code> handles it; single-AZ was chosen for budget, as the brief allows.</p>
+<p><strong>Versioning and lifecycle rules (and why).</strong> All four buckets have versioning and public access blocked. Uploads bucket: holdings CSVs are only needed until the import Lambda has read them, so objects <strong>expire after 7 days</strong>, old versions after 1 day and incomplete uploads after 1 day: no stale personal data and no storage cost. Reports bucket: PDFs are read soon after creation and rarely afterwards, so they move to <strong>Standard-IA after 30 days and Glacier after 90 days</strong>; old versions expire after 30 days. Data bucket: raw scraped pages under <code>raw/</code> are kept for audit but almost never read, so they move to <strong>Standard-IA after 30 days</strong>; old versions expire after 30 days, while the cleaned price files stay in Standard because ingest and retraining read them.</p>
+<p><strong>SageMaker training.</strong> The brief asks for training and deployment on SageMaker. Training jobs were attempted on seven instance types (<code>ml.m5.large</code>, <code>ml.m5.xlarge</code>, <code>ml.c5.xlarge</code>, <code>ml.m4.xlarge</code>, <code>ml.c4.xlarge</code>, <code>ml.m6i.large</code>, <code>ml.c5.2xlarge</code>); every attempt returned <code>ResourceLimitExceeded</code> with an account quota of 0 instances, because this free-plan account cannot run SageMaker training jobs. <code>ml/train.py</code> therefore trains the identical built-in-compatible XGBoost model (same hyperparameters, <code>xgboost==1.7.6</code> matching the 1.7-1 container) locally and the artifact is deployed to the SageMaker serverless endpoint <code>risklens-forecast</code>, which the app calls nightly and on demand; the endpoint's predictions match the local model exactly. The same script launches the SageMaker training job unchanged once the quota is raised.</p>
 <h2 id="s3">3. Key design decisions (with the reason)</h2>
 <ul>
 <li>NAT instance instead of NAT Gateway; t3.micro / db.t4g.micro; serverless inference: all chosen for the $50 cap.</li>

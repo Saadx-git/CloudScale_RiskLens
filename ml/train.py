@@ -7,6 +7,7 @@
                                 usable as model_data_url if the SageMaker training quota is 0.
 Data must exist first: ml/build_dataset.py [--upload].
 """
+import os
 import argparse
 import json
 import pickle
@@ -87,7 +88,7 @@ def train_sagemaker():
     trainer = ModelTrainer(
         training_image=image_uris.retrieve("xgboost", "us-east-1", version=VERSION), role=role,
         sagemaker_session=Session(boto_session=s, default_bucket=bucket), base_job_name="risklens-forecast",
-        compute=Compute(instance_type="ml.m5.large", instance_count=1),
+        compute=Compute(instance_type=os.environ.get("TRAIN_INSTANCE", "ml.m5.large"), instance_count=1),
         stopping_condition=StoppingCondition(max_runtime_in_seconds=20 * 60),
         output_data_config=OutputDataConfig(s3_output_path=f"s3://{bucket}/ml/forecast/output"),
         hyperparameters={k: str(v) for k, v in hp().items()})
