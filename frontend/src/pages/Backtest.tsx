@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ReactNode, useState } from "react";
 import { GroupBars, RangeBar } from "../components/charts";
-import { Async, Badge, Button, Disclaimer, ErrorBox, PageHeader, Panel, ScrollSlide, StatTile, Table } from "../components/ui";
+import { Async, Badge, Button, Disclaimer, ErrorBox, PageHeader, Panel, StatTile, Table } from "../components/ui";
 import { api } from "../lib/api";
 import { num } from "../lib/format";
 
@@ -38,7 +38,7 @@ export default function Backtest() {
     <div className="space-y-4">
       <PageHeader title="Backtest" sub="Check forecasts and VaR against what actually happened." />
 
-      <ScrollSlide from="left"><Panel title="Time travel: forecast at a past date vs what happened">
+      <div><Panel title="Time travel: forecast at a past date vs what happened">
         <How title="How it works">
           <p>1. You pick a stock and a past date. The server rebuilds the model's input features using only prices known on or before that date.</p>
           <p>2. It calls the live SageMaker forecast endpoint with those features and gets Low (P10), Likely (P50) and High (P90) prices for 5 and 21 trading days ahead.</p>
@@ -74,9 +74,9 @@ export default function Backtest() {
             <tbody>{history.map((r, i) => <tr key={i}><td>{r.at}</td><td>{r.ticker}</td><td>{r.date}</td><td>{yn(r.hits["5"])}</td><td>{r.err["5"] == null ? "-" : r.err["5"]!.toFixed(1) + "%"}</td><td>{yn(r.hits["21"])}</td><td>{r.err["21"] == null ? "-" : r.err["21"]!.toFixed(1) + "%"}</td></tr>)}</tbody></Table>
           <p className="mt-1 text-xs text-ink-soft">Kept in this page only; it clears on refresh.</p>
         </div>}
-      </Panel></ScrollSlide>
+      </Panel></div>
 
-      <ScrollSlide from="right"><Panel title="VaR backtest (Kupiec test)">
+      <div><Panel title="VaR backtest (Kupiec test)">
         <How title="How it works">
           <p>For each of the last 250 trading days, the model computes a 1-day 95% Value at Risk from the window of historical returns before that day: the loss that should be exceeded only 5% of the time. It then compares it with that day's real portfolio return.</p>
           <p>A day where the real loss was worse than VaR is a breach. At 95% you expect about 5% of days, so about 12.5 breaches in 250 days.</p>
@@ -102,7 +102,7 @@ export default function Backtest() {
               <p className="mt-1 text-xs text-ink-soft">The API returns breach dates only, not the daily P&L or VaR series, so a P&L-vs-VaR line cannot be drawn.</p></div>
           </div>);
         }}</Async></div>}
-      </Panel></ScrollSlide>
+      </Panel></div>
       <Disclaimer />
     </div>
   );

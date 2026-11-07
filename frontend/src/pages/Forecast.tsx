@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Fan, GroupBars, RangeBar } from "../components/charts";
-import { Async, Badge, Disclaimer, PageHeader, Panel, ScrollSlide, StatTile, Table, Tabs } from "../components/ui";
+import { Async, Badge, Disclaimer, PageHeader, Panel, StatTile, Table, Tabs } from "../components/ui";
 import { api } from "../lib/api";
 import { num, pct, pkr } from "../lib/format";
 
@@ -28,14 +28,14 @@ export default function Forecast() {
     <div className="space-y-4">
       <PageHeader title="Price forecast" sub={fc.data && <>Model run as of {fc.data.as_of}</>} right={<><Tabs label="Forecast horizon" tabs={[{ id: 5, label: "5 days" }, { id: 21, label: "21 days" }]} value={h} onChange={setH} /><Link className="btn-ghost" to={`/portfolios/${id}`}>Dashboard</Link></>} />
 
-      <ScrollSlide from="left"><Panel title="How to read this">
+      <div><Panel title="How to read this">
         <div className="grid gap-3 text-sm text-ink-soft md:grid-cols-3">
           <p><b className="text-down">Low (P10)</b>: the model expects the price to land below this only 1 time in 10.</p>
           <p><b className="text-brand">Likely (P50)</b>: the middle estimate. Half the outcomes are expected above it, half below.</p>
           <p><b className="text-sky-300">High (P90)</b>: the price should land above this only 1 time in 10. Between Low and High is the 80% range.</p>
         </div>
         <p className="mt-2 text-xs text-ink-soft">Horizons are trading days, not calendar days. The Likely price is a central estimate, not a promise.</p>
-      </Panel></ScrollSlide>
+      </Panel></div>
 
       <Async q={fc} rows={5}>{(d: any) => {
         const fan = d.fan;
@@ -54,29 +54,29 @@ export default function Forecast() {
               <StatTile delay={0.15} label={`High (P90), +${h}d`} value={fan.p90} format={pkr} tone="up" sub={sg(chg(fan.p90, fan.today)) + " vs today"} />
             </div>)}
 
-          <ScrollSlide from="left"><Panel title={`Portfolio value range, ${h} trading days ahead`}>
+          <div><Panel title={`Portfolio value range, ${h} trading days ahead`}>
             <p className="mb-2 text-xs text-ink-soft">{d.fan_note ?? "Approximation: median = sum of quantity x likely price; the band comes from portfolio volatility scaled by validation percentiles."}</p>
             {fan ? <Fan height={360} data={[{ x: "today", p10: fan.today, p50: fan.today, p90: fan.today }, { x: `+${h}d`, p10: fan.p10, p50: fan.p50, p90: fan.p90 }]} /> : <p className="text-sm">No fan available.</p>}
             {fan && <p className="mt-2 text-sm text-ink-soft">Band width: <b className="num text-ink">{pkr(fan.p90 - fan.p10)}</b> ({pct((fan.p90 - fan.p10) / fan.today)} of today's value).</p>}
-          </Panel></ScrollSlide>
+          </Panel></div>
 
-          <ScrollSlide from="right"><Panel title={`Per-holding detail, ${h} trading days ahead`} right={<Badge tone="brand">{rows.length} holdings</Badge>}>
+          <div><Panel title={`Per-holding detail, ${h} trading days ahead`} right={<Badge tone="brand">{rows.length} holdings</Badge>}>
             <Table><thead><tr><th>Stock</th><th>Last</th><th>Low (P10)</th><th>Likely (P50)</th><th>High (P90)</th><th>Expected</th><th>Downside</th><th>Upside</th><th>Band width</th><th>Range</th></tr></thead>
               <tbody>{rows.map((x: any) => (
                 <tr key={x.ticker}><td>{x.ticker}</td><td>{num(x.last)}</td><td>{num(x.p10)}</td><td>{num(x.p50)}</td><td>{num(x.p90)}</td>
                   <td className={tone(x.exp)}>{sg(x.exp)}</td><td className="text-down">{sg(x.down)}</td><td className="text-up">{sg(x.up)}</td><td>{x.width.toFixed(1)}%</td>
                   <td className="min-w-[140px]"><RangeBar lo={x.p10} mid={x.p50} hi={x.p90} mark={x.last} markLabel="Last price" /></td></tr>))}</tbody></Table>
             <p className="mt-2 text-xs text-ink-soft">Range bar: shaded = Low to High, teal tick = Likely, marker = last price (green if inside the range).</p>
-          </Panel></ScrollSlide>
+          </Panel></div>
 
-          <ScrollSlide from="left"><Panel title="5-day vs 21-day outlook per holding">
+          <div><Panel title="5-day vs 21-day outlook per holding">
             <GroupBars data={cmp} x="t" height={340} series={[{ key: "d5", name: "Likely change, 5d", color: "#38bdf8" }, { key: "d21", name: "Likely change, 21d", color: "#2fc0a6" }, { key: "lo21", name: "Downside (P10), 21d", color: "#f87171" }, { key: "hi21", name: "Upside (P90), 21d", color: "#a78bfa" }]} />
             <p className="mt-2 text-xs text-ink-soft">Longer horizons widen the range: the gap between downside and upside grows with time.</p>
-          </Panel></ScrollSlide>
+          </Panel></div>
         </>);
       }}</Async>
 
-      <ScrollSlide from="right"><Panel title="Model card">
+      <div><Panel title="Model card">
         <Async q={ev} rows={4}>{(e: any) => {
           const c = e.metrics?.chosen ?? {}, hz = e.metrics?.horizons ?? {};
           const cmpRows = (e.metrics?.comparison ?? []).filter((v: any) => v.horizons?.["21"]?.mae_vs_zero != null)
@@ -102,7 +102,7 @@ export default function Forecast() {
             </div>}
           </div>);
         }}</Async>
-      </Panel></ScrollSlide>
+      </Panel></div>
       <Disclaimer />
     </div>
   );

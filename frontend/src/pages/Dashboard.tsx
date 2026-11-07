@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Donut, DrawdownChart, Heatmap, Line1, WeightVsRisk } from "../components/charts";
-import { Async, Button, Disclaimer, EmptyState, ErrorBox, PageHeader, Panel, RegimeBadge, ScrollSlide, StatTile, Table, Tabs } from "../components/ui";
+import { Async, Button, Disclaimer, EmptyState, ErrorBox, PageHeader, Panel, RegimeBadge, StatTile, Table, Tabs } from "../components/ui";
 import { api, post } from "../lib/api";
 import { num, pct, pkr } from "../lib/format";
 
@@ -43,25 +43,25 @@ export default function Dashboard() {
             <StatTile delay={0.2} label="Concentration (HHI)" value={r.concentration.hhi} format={(n) => num(n, 3)} sub={`${num(r.concentration.effective_n, 1)} effective holdings`} />
           </div>
           <div className="space-y-4">
-            <ScrollSlide from="left"><Panel title="Allocation" right={<Tabs label="Group allocation by" value={view} onChange={setView} tabs={[{ id: "sector", label: "Sector" }, { id: "ticker", label: "Stock" }, { id: "asset_class", label: "Asset class" }]} />}>
+            <div><Panel title="Allocation" right={<Tabs label="Group allocation by" value={view} onChange={setView} tabs={[{ id: "sector", label: "Sector" }, { id: "ticker", label: "Stock" }, { id: "asset_class", label: "Asset class" }]} />}>
               <Donut data={r.allocation[view]} height={360} />
-            </Panel></ScrollSlide>
-            <ScrollSlide from="right"><Panel title="Share of money vs share of risk"><WeightVsRisk rc={r.risk_contribution} height={360} /></Panel></ScrollSlide>
-            <ScrollSlide from="left"><Panel title="Correlation"><Heatmap tickers={r.correlation.tickers} matrix={r.correlation.matrix} /></Panel></ScrollSlide>
-            <ScrollSlide from="right"><Panel title="Daily VaR95 history">
+            </Panel></div>
+            <div><Panel title="Share of money vs share of risk"><WeightVsRisk rc={r.risk_contribution} height={360} /></Panel></div>
+            <div><Panel title="Correlation"><Heatmap tickers={r.correlation.tickers} matrix={r.correlation.matrix} /></Panel></div>
+            <div><Panel title="Daily VaR95 history">
               <Async q={hist}>{(h: any[]) => h.length < 2 ? <EmptyState title="History is still building">Nightly snapshots are saved as they run ({h.length} so far).</EmptyState> : <Line1 data={h.map((x) => ({ date: x.as_of, v: Number(x.var95_1d) }))} x="date" y="v" label="VaR95" height={340} />}</Async>
-            </Panel></ScrollSlide>
-            <ScrollSlide from="left"><Panel title="Drawdown (past year)"><DrawdownChart data={r.drawdown_series ?? []} height={340} /></Panel></ScrollSlide>
-            <ScrollSlide from="right"><Panel title="21-day forecast" right={<Link className="text-sm text-brand hover:underline" to={`/portfolios/${id}/forecast`}>Open forecast</Link>}>
+            </Panel></div>
+            <div><Panel title="Drawdown (past year)"><DrawdownChart data={r.drawdown_series ?? []} height={340} /></Panel></div>
+            <div><Panel title="21-day forecast" right={<Link className="text-sm text-brand hover:underline" to={`/portfolios/${id}/forecast`}>Open forecast</Link>}>
               {fc.isLoading ? <p className="text-sm text-ink-soft">Loading...</p> : fc.error ? <EmptyState title="Forecasts are not available yet" /> : (
                 <Table><thead><tr><th>Stock</th><th>Low</th><th>Likely</th><th>High</th><th>Likely vs last</th></tr></thead>
                   <tbody>{fc.data.holdings.map((h: any) => <tr key={h.ticker}><td>{h.ticker}</td><td>{num(h.p10)}</td><td>{num(h.p50)}</td><td>{num(h.p90)}</td><td className={h.p50 >= h.last ? "text-up" : "text-down"}>{num((h.p50 / h.last - 1) * 100, 1)}%</td></tr>)}</tbody></Table>)}
-            </Panel></ScrollSlide>
+            </Panel></div>
           </div>
-          <ScrollSlide from="left"><Panel title="AI risk narrative" right={<Button onClick={() => narrative.mutate()} disabled={narrative.isPending}>{narrative.isPending ? "Model warming up..." : "Explain my risk"}</Button>}>
+          <div><Panel title="AI risk narrative" right={<Button onClick={() => narrative.mutate()} disabled={narrative.isPending}>{narrative.isPending ? "Model warming up..." : "Explain my risk"}</Button>}>
             {narrative.data ? <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink">{narrative.data.narrative}</pre> : narrative.error ? <ErrorBox error={narrative.error} /> : <p className="text-sm text-ink-soft">Plain-language explanation built only from the numbers above.</p>}
             <div className="mt-2"><Disclaimer /></div>
-          </Panel></ScrollSlide>
+          </Panel></div>
         </>)}
       </Async>
     </div>

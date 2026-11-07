@@ -38,13 +38,14 @@ export function Reveal({ children, delay = 0, className = "", from = "up" }: { c
 export function ScrollSlide({ children, from = "left", className = "" }: { children: ReactNode; from?: "left" | "right"; className?: string }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "center center"] });
+  // finish when the card's top is 30% up the viewport (not its centre), so the last cards on a page also land fully
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 0.7"] });
   const x = useTransform(scrollYProgress, [0, 1], [from === "left" ? -160 : 160, 0], { clamp: true });
   const opacity = useTransform(scrollYProgress, [0, 1], [0, 1], { clamp: true });
   if (reduce) return <div className={className}>{children}</div>;
   return (
-    <div className={`overflow-x-clip ${className}`}>
-      <motion.div ref={ref} style={{ x, opacity, willChange: "transform, opacity" }}>{children}</motion.div>
+    <div ref={ref} className={`overflow-x-clip ${className}`}>
+      <motion.div style={{ x, opacity, willChange: "transform, opacity" }}>{children}</motion.div>
     </div>
   );
 }
