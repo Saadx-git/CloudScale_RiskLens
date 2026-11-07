@@ -35,7 +35,7 @@ code{font:8.5pt 'DejaVu Sans Mono',monospace;background:#f1f3f5;padding:0 2px;wo
 li{margin:2px 0}
 """
 cover = """<div class="cover"><h1>RiskLens: Portfolio Risk and Stress Testing on AWS</h1>
-<p>CS-4075 Cloud Computing — CloudScale Project</p><p>Solo project</p><p>8 November 2026</p></div>"""
+<p>CS-4075 Cloud Computing — CloudScale Project</p><p>Solo project</p><p>Live: https://app.risklens.dpdns.org</p><p>Repository: github.com/Saadx-git/CloudScale_RiskLens (private)</p><p>8 November 2026</p></div>"""
 html = f'<!doctype html><html><head><meta charset="utf-8"><title>RiskLens report</title><style>{css}</style></head><body>{cover}<div class="toc"><h2>Contents</h2><ol>{toc}</ol></div>{body}</body></html>'
 (D / "REPORT.html").write_text(html)
 subprocess.run(["google-chrome", "--headless=new", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer",

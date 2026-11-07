@@ -24,7 +24,7 @@ Data: real dataset of 46,322 rows, 2017-01-02 to 2026-11-06, 19 series, 0 reject
 | 5 Serverless | 5 Lambdas: price-fetcher, prices-ingest, csv-ingest, analysis-worker, market-api (+ HTTP API with throttling) | function list, a CloudWatch invocation |
 | 6 Messaging | SQS jobs queue + DLQ (maxReceiveCount 3), SNS for user alerts and ops alarms | queue config, DLQ drill, alert email |
 | 7 Identity | Cognito (PKCE, `admin` group, self sign-up, managed login v2 with dark branding), 9 least-privilege IAM roles, no wildcard actions, no AdministratorAccess | user pool, role policy |
-| 8 Monitoring/Cost | CloudWatch dashboard + 14 alarms (12 defined in Terraform, 2 created by the target-tracking scaling policy; counted with `describe-alarms`), AWS Budget $50 with 50/80/100% alerts, `make pause`/`resume` | dashboard, alarms, dated budget screenshot |
+| 8 DNS/Monitoring/Cost | Route 53 hosted zone for **risklens.dpdns.org** (app. -> CloudFront, api. -> ALB, ACM HTTPS); CloudWatch dashboard + 14 alarms (12 defined in Terraform, 2 created by the target-tracking scaling policy; counted with `describe-alarms`), AWS Budget $50 with 50/80/100% alerts, `make pause`/`resume` | dashboard, alarms, dated budget screenshot |
 | 9 Version control | Private GitHub repo, one commit per step, `AI-DLC-LOG.md` | git log, log file |
 | 10 AI/ML | Bedrock Amazon Nova 2 Lite (`us.amazon.nova-2-lite-v1:0`, Nova Lite fallback) for what-if parsing and the narrative; SageMaker XGBoost for forecasting | what-if run, evaluation table |
 
@@ -71,7 +71,7 @@ Source code: private repository https://github.com/Saadx-git/CloudScale_RiskLens
 ## 3. Key design decisions (with the reason)
 - NAT instance instead of NAT Gateway; t3.micro / db.t4g.micro; serverless inference: all chosen for the $50 cap.
 - This Free Tier account only allows Free-Tier instance types, so the NAT is t4g.micro (t4g.nano was rejected at apply time).
-- CloudFront fronts the API so the HTTPS site never calls an HTTP API (mixed content) and no custom domain is required; SPA routing uses a CloudFront Function instead of 403/404 rewriting, which would also have rewritten API errors.
+- CloudFront fronts the API so the HTTPS site never calls an HTTP API (mixed content); SPA routing uses a CloudFront Function instead of 403/404 rewriting, which would also have rewritten API errors.
 - Lambda concurrency: the account limit is 10, so SQS `maximum_concurrency = 3` replaces reserved concurrency.
 - Corporate-action guard: one-day stock moves beyond +/-11% are flagged `suspect` and excluded (no split/bonus adjustment; known limitation).
 - AI model: Amazon Nova 2 Lite primary with Nova Lite fallback. Claude Haiku 4.5 was the first choice but was dropped: it intermittently refused on this account and the Anthropic use-case form stayed open; Nova works reliably.
@@ -147,7 +147,7 @@ a multi-column long-gap masking bug in the risk engine, a price-fetcher S3 permi
 Changes the user made to AI proposals (budget $50, apply-after-approval rule, history left as-is) are in the log.
 
 ## 10. Known limitations
-No corporate-action adjustment (flag and exclude); no custom domain, and CloudFront-to-ALB is HTTP; RDS TLS is encrypted but the CA is not verified;
+No corporate-action adjustment (flag and exclude); the domain is a free DigitalPlat name (Route 53 domain registration is not available on this account); RDS TLS is encrypted but the CA is not verified;
 the `ingest-missing` alarm uses a 2-day window so weekends can trigger it; the price fetch depends on an operator laptop; single-AZ RDS.
 Operations: `docs/RUNBOOK.md`.
 
