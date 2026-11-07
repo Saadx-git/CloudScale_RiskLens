@@ -52,10 +52,10 @@
 </main>
 <script type="application/json" id="data">
 {
-  "updated": "2026-11-07T13:32+05:00",
+  "updated": "2026-11-07T13:48+05:00",
   "tests": {
-    "total": 60,
-    "breakdown": "risk engine 13, backend 15, lambdas 26, ml 6"
+    "total": 62,
+    "breakdown": "risk engine 13, backend 15, lambdas 28, ml 6"
   },
   "bolts": [
     {
@@ -275,7 +275,7 @@
       "n": 7,
       "name": "Messaging, jobs, alerts",
       "pct": 88,
-      "status": "done",
+      "status": "wip",
       "note": "All job types verified on real data on AWS: nightly + alert email, Monte Carlo, stress-all, PDF report with signed download. DLQ drill still to do.",
       "modules": [
         {
@@ -296,7 +296,7 @@
         {
           "name": "DLQ drill",
           "status": "wip",
-          "note": "WORKING NOW: poison message on its 3rd receive; lands in the DLQ about 14:10 PKT, then alarm + cleanup"
+          "note": "WORKING NOW: poison message on its 3rd receive; reaches the DLQ about 14:10 PKT, then alarm check + cleanup"
         }
       ]
     },
@@ -356,7 +356,7 @@
     {
       "n": 10,
       "name": "Frontend + CDN + DNS",
-      "pct": 92,
+      "pct": 90,
       "status": "wip",
       "note": "Site live at the CloudFront address (11 pages). Needs real data to look right. DNS waits for a domain.",
       "modules": [
@@ -384,6 +384,26 @@
           "name": "dns terraform",
           "status": "wait",
           "note": "module built + planned (no-op until domain_name set); waiting for your domain"
+        },
+        {
+          "name": "sign-in / sign-up redesign",
+          "status": "done",
+          "note": "LIVE: branded Cognito pages, Create account button, callback states"
+        },
+        {
+          "name": "CSV import from the browser",
+          "status": "done",
+          "note": "fixed: uploads bucket now allows the site origin (was localhost only)"
+        },
+        {
+          "name": "story-style homepage",
+          "status": "done",
+          "note": "Meet Ayesha story, features, FAQ (built; deploys with the redesign)"
+        },
+        {
+          "name": "full UI redesign (dark terminal, animations, sidebar)",
+          "status": "wip",
+          "note": "WORKING NOW: framer-motion, ticker tape, sidebar (agent + frontend-design plugin)"
         }
       ]
     },
@@ -443,7 +463,7 @@
     {
       "n": 13,
       "name": "Docs, video, submit",
-      "pct": 55,
+      "pct": 79,
       "status": "wip",
       "note": "README, architecture diagram, ARCHITECTURE guide (14 sections), report draft, demo script done. Screenshots, final report and video need you.",
       "modules": [
@@ -481,25 +501,29 @@
           "name": "tag v1.0",
           "status": "ready",
           "note": "approved; after final check"
+        },
+        {
+          "name": "detailed PDF report",
+          "status": "done",
+          "note": "LIVE: 7-page report with charts (29 KB, checked end-to-end)"
         }
       ]
     }
   ],
   "waiting": [
     "A domain name when you have one.",
-    "Budget screenshot.",
-    "Demo video."
+    "Demo video after 'Everything's Done'."
   ],
   "aws": {
     "applied": [
-      "All infrastructure through monitoring (about 150 resources)",
-      "Real dataset loaded"
+      "All infrastructure incl. SageMaker endpoint (about 155 resources)",
+      "Real dataset loaded",
+      "Branded Cognito UI, S3 CORS fix"
     ],
     "costing": [
-      "RUNNING (resumed for testing and drills): about $0.10-0.15/hour. Schedule disabled."
+      "RUNNING for testing: about $0.10-0.15/hour. Schedule disabled. SageMaker endpoint is serverless (no idle cost)."
     ],
     "pending": [
-      "ml module (after training)",
       "dns module (needs a domain)"
     ]
   },
@@ -507,28 +531,31 @@
     "done": [
       "All infrastructure applied and live (about 150 resources)",
       "Real dataset: 46,322 rows, 2017-01-02 to 2026-11-06, 19 series",
-      "End-to-end on AWS: 24/24 checks pass (re-run today with Nova 2 Lite)",
+      "End-to-end on AWS: 27/27 checks pass on the deployed code (live SageMaker forecast, Nova 2 Lite, 7-page PDF)",
       "Fixes today: real user email (Cognito scope), Nova 2 Lite as the AI model, daily files parked while paused, market card degrades when the DB is down",
       "Forecast API + nightly forecast step + Forecast/Backtest pages (58 tests pass)",
       "ML pipeline: features, dataset, training, evaluation, SageMaker Terraform",
       "DNS/HTTPS module (no-op until a domain is set)",
       "Laptop cron for the daily PSX fetch (17:30/19:30/21:30 PKT, Mon-Fri)",
-      "Runbook, drill scripts, report draft, sample holdings CSVs"
+      "Runbook, drill scripts, report draft, sample holdings CSVs",
+      "CSV import fixed (S3 CORS allowed only localhost)",
+      "Branded sign-in / sign-up pages + Create account (live)",
+      "7-page detailed PDF report with charts (live)",
+      "Story-style homepage (built)",
+      "Load test PASS: 2 to 4 instances, 0.07% errors; crash-day PASS; SageMaker endpoint live"
     ],
     "attention": [
+      "Approve the redesign deploy after the screenshots",
       "Domain name (DNS module is ready for it)",
-      "Budget screenshot",
-      "Demo video"
+      "Demo video, after I say Everything's Done"
     ],
     "ready": [
-      "WORKING NOW: model improvement (recent-window training, honest walk-forward eval)",
-      "WORKING NOW: DLQ drill + crash-day drill",
-      "NEXT: load test (60 users, 10 min)",
-      "NEXT: SageMaker training job + serverless endpoint",
-      "NEXT: deploy Lambdas + backend + frontend, final 24/24 check, tag v1.0"
+      "WORKING NOW: full UI redesign: dark trading terminal, bold animations, sidebar",
+      "WORKING NOW: DLQ drill (message reaches the DLQ about 14:10)",
+      "NEXT: you review redesign screenshots, then deploy, final check, tag v1.0, then 'Everything's Done'"
     ],
     "left": [
-      "Final report PDF from the draft (after ML + drill numbers)"
+      "Final report PDF from the draft"
     ]
   }
 }

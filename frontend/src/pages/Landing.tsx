@@ -1,16 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { DashboardMock, ICONS, Icon, Logo, Scene } from "../components/landing/art";
-import { Async, Disclaimer, Panel, RegimeBadge } from "../components/ui";
+import { useMarket } from "../components/Ticker";
+import { Async, CountUp, Disclaimer, Panel, RegimeBadge, Reveal } from "../components/ui";
 import { currentUser, signIn, signUp } from "../lib/auth";
-import { config } from "../lib/config";
 
-const SOFT = "text-ink-soft dark:text-slate-300";
-const BTN = "btn !px-5 !py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand";
-const GHOST = "btn-ghost !px-5 !py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand";
-const SECTION = "scroll-mt-20 rounded-3xl px-5 py-12 md:px-10 md:py-16";
-const ALT = "bg-white/70 dark:bg-slate-900/40";
+const SOFT = "text-ink-soft";
+const BTN = "btn !px-5 !py-3";
+const GHOST = "btn-ghost !px-5 !py-3";
+const SECTION = "scroll-mt-20 py-14 md:py-20";
+const GLASS = "rounded-2xl border border-line bg-surface/70 backdrop-blur";
 
 const NAV = [["features", "Features"], ["story", "Story"], ["how", "How it works"], ["faq", "FAQ"]] as const;
 
@@ -59,31 +59,36 @@ const FAQ = [
 
 function Head({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
   return (
-    <div className="mx-auto mb-10 max-w-2xl text-center">
-      <p className="text-xs font-semibold uppercase tracking-widest text-brand dark:text-brand-dark">{eyebrow}</p>
-      <h2 className="mt-2 text-2xl font-bold leading-tight md:text-4xl">{title}</h2>
+    <Reveal className="mx-auto mb-10 max-w-2xl text-center">
+      <p className="text-sm font-medium text-brand">{eyebrow}</p>
+      <h2 className="mt-2 text-3xl font-bold leading-tight tracking-tight md:text-4xl">{title}</h2>
       {sub && <p className={`mt-3 ${SOFT}`}>{sub}</p>}
-    </div>
+    </Reveal>
   );
 }
 
 function IconBadge({ name }: { name: string }) {
-  return <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand dark:bg-brand-dark/15 dark:text-brand-dark"><Icon d={ICONS[name]} /></span>;
+  return <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand ring-1 ring-brand/20"><Icon d={ICONS[name]} /></span>;
 }
 
-const CARD = "rounded-2xl border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-brand dark:bg-slate-900/60";
+const CARD = `${GLASS} p-5 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-[#2c4a63] hover:shadow-[0_0_32px_-8px_rgba(47,192,166,.4)] focus-within:border-brand`;
+
+/** "46,000+" counts up its numeric part; "Nightly" renders as is. */
+function Stat({ n }: { n: string }) {
+  const m = n.match(/^([\d,]+)(.*)$/);
+  if (!m) return <>{n}</>;
+  const suffix = m[2];
+  return <><CountUp value={Number(m[1].replace(/,/g, ""))} duration={1.6} format={(v) => Math.round(v).toLocaleString("en-US")} />{suffix}</>;
+}
 
 export default function Landing() {
   const [signedIn, setSignedIn] = useState(false);
+  const reduce = useReducedMotion();
   useEffect(() => { currentUser().then((u) => setSignedIn(!!u)); }, []);
-  const market = useQuery({
-    queryKey: ["market"],
-    queryFn: async () => {
-      const r = await fetch(config().marketApiUrl);
-      if (!r.ok) throw new Error("Market data is not available right now");
-      return r.json();
-    },
-  });
+  const market = useMarket();
+  const { scrollY } = useScroll();
+  const glowY = useTransform(scrollY, [0, 700], [0, reduce ? 0 : 140]);
+  const mockY = useTransform(scrollY, [0, 700], [0, reduce ? 0 : -50]);
   const go = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault();
     const el = document.getElementById(id);
@@ -99,19 +104,19 @@ export default function Landing() {
     );
 
   return (
-    <div className="space-y-6 pb-6">
-      {/* sticky anchor nav */}
-      <nav aria-label="Page sections" className="sticky top-0 z-20 -mx-4 border-b bg-[var(--bg)]/90 px-4 py-2 backdrop-blur" style={{ borderColor: "var(--line)" }}>
+    <div className="mx-auto max-w-6xl px-4 pb-8">
+      {/* the only nav on this page */}
+      <nav aria-label="Page sections" className="sticky top-0 z-30 -mx-4 border-b border-line bg-bg/80 px-4 py-2 backdrop-blur">
         <div className="flex items-center gap-4 text-sm">
-          <a href="#top" onClick={go("top")} className="flex items-center gap-2 font-bold text-brand dark:text-brand-dark"><Logo className="h-6 w-6" />RiskLens</a>
-          <div className="ml-2 hidden gap-4 sm:flex">
-            {NAV.map(([id, l]) => <a key={id} href={`#${id}`} onClick={go(id)} className={`rounded px-1 hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand dark:hover:text-brand-dark ${SOFT}`}>{l}</a>)}
+          <a href="#top" onClick={go("top")} className="flex items-center gap-2 text-lg font-bold text-brand"><Logo className="h-7 w-7" />RiskLens</a>
+          <div className="ml-4 hidden gap-5 sm:flex">
+            {NAV.map(([id, l]) => <a key={id} href={`#${id}`} onClick={go(id)} className={`rounded px-1 py-1 transition-colors hover:text-brand ${SOFT}`}>{l}</a>)}
           </div>
           <div className="ml-auto flex items-center gap-2">
             {signedIn ? <Link to="/portfolios" className="btn">My portfolios</Link> : (
               <>
                 <button className="btn-ghost" onClick={signIn}>Sign in</button>
-                <button className="btn" onClick={signUp}>Create account</button>
+                <button className="btn hidden min-[420px]:inline-flex" onClick={signUp}>Create account</button>
               </>
             )}
           </div>
@@ -122,41 +127,50 @@ export default function Landing() {
       </nav>
 
       {/* 1. hero */}
-      <section id="top" className="scroll-mt-20 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f2a43] via-[#0f3a52] to-[#0b6b5c] px-5 py-12 text-white md:px-10 md:py-16">
-        <div className="grid items-center gap-10 lg:grid-cols-2">
-          <div className="space-y-5">
-            <span className="inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-[#8fe3d1]">Free risk analytics for Pakistan Stock Exchange investors</span>
-            <h1 className="text-4xl font-bold leading-[1.1] md:text-5xl">See the risk in your PSX portfolio <span className="text-[#2fc0a6]">before the market shows it to you.</span></h1>
-            <p className="max-w-xl text-lg text-slate-200">Add your holdings and find out in rupees how much you could lose tomorrow, what a crash or a rupee slide would do, and which stock is quietly driving your risk.</p>
-            <div className="flex flex-wrap gap-3 [&_.btn]:!bg-[#2fc0a6] [&_.btn]:!text-[#0f2a43] [&_.btn-ghost]:border-white/40 [&_.btn-ghost]:text-white [&_.btn-ghost:hover]:bg-white/10">{cta()}</div>
-            {!signedIn && <p className="text-xs text-slate-300">Sign-up needs only an email address; we send a verification code.</p>}
-          </div>
-          <div className="rounded-2xl bg-white/5 p-2 shadow-2xl ring-1 ring-white/15"><DashboardMock /></div>
+      <section id="top" className="relative scroll-mt-20 py-12 md:py-20">
+        <motion.div style={{ y: glowY }} className="pointer-events-none absolute -left-32 -top-10 h-96 w-96 rounded-full bg-brand/20 blur-[110px]" aria-hidden="true" />
+        <motion.div style={{ y: glowY }} className="pointer-events-none absolute -right-24 top-24 h-80 w-80 rounded-full bg-sky-500/15 blur-[110px]" aria-hidden="true" />
+        <div className="grid-bg pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" aria-hidden="true" />
+        <div className="relative grid items-center gap-10 lg:grid-cols-2">
+          <motion.div className="space-y-5" initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-medium text-brand"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />Free risk analytics for Pakistan Stock Exchange investors</span>
+            <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight md:text-6xl">
+              See the risk in your PSX portfolio{" "}
+              <span className="animate-drift bg-gradient-to-r from-[#2fc0a6] via-cyan-300 to-[#2fc0a6] bg-[length:200%_100%] bg-clip-text text-transparent">before the market shows it to you.</span>
+            </h1>
+            <p className="max-w-xl text-lg text-slate-300">Add your holdings and find out in rupees how much you could lose tomorrow, what a crash or a rupee slide would do, and which stock is quietly driving your risk.</p>
+            <div className="flex flex-wrap gap-3">{cta()}</div>
+            {!signedIn && <p className={`text-xs ${SOFT}`}>Sign-up needs only an email address; we send a verification code.</p>}
+          </motion.div>
+          <motion.div style={{ y: mockY }}>
+            <motion.div animate={reduce ? undefined : { y: [0, -10, 0] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+              className="rounded-2xl border border-[#2a3c58] bg-surface/60 p-2 shadow-[0_30px_80px_-20px_rgba(47,192,166,.35)]"><DashboardMock /></motion.div>
+          </motion.div>
         </div>
-        <div className="mt-10 border-t border-white/15 pt-6 text-sm text-slate-300">
-          <p className="mb-2 text-xs uppercase tracking-widest text-slate-400">Built on AWS</p>
-          <ul className="flex flex-wrap gap-2">{STACK.map((s) => <li key={s} className="rounded-full bg-white/10 px-3 py-1 text-xs">{s}</li>)}</ul>
+        <div className="relative mt-12 border-t border-line pt-6 text-sm text-slate-300">
+          <p className={`mb-2 text-xs ${SOFT}`}>Built on AWS</p>
+          <ul className="flex flex-wrap gap-2">{STACK.map((s) => <li key={s} className="rounded-full border border-line bg-white/5 px-3 py-1 text-xs">{s}</li>)}</ul>
           <p className="mt-3">10 years of PSX data: 15 blue-chip stocks, the KSE-100, gold and USD/PKR.</p>
         </div>
       </section>
 
       {/* live market */}
-      <section aria-label="Market today" className="grid gap-4 md:grid-cols-[1fr_2fr] md:items-center">
-        <div>
+      <section aria-label="Market today" className="grid gap-4 py-6 md:grid-cols-[1fr_2fr] md:items-center">
+        <Reveal>
           <h2 className="text-xl font-bold">The market, right now</h2>
           <p className={`mt-1 text-sm ${SOFT}`}>This card is public and live: the same data RiskLens uses for its regime label. Sign in to see how it touches your own holdings.</p>
-        </div>
+        </Reveal>
         <Panel title="Market today" right={<RegimeBadge regime={market.data?.regime} />}>
           <Async q={market}>
             {(m) => !m.as_of ? <p className="text-sm">No price data loaded yet.</p> : (
               <div className="space-y-3 text-sm">
-                <div>KSE-100 <b className="tabular-nums">{m.kse100 ? Math.round(m.kse100.close).toLocaleString() : "-"}</b>
-                  {m.kse100 && <span className={m.kse100.change_pct >= 0 ? "ml-2 text-emerald-600" : "ml-2 text-red-600"}>{m.kse100.change_pct}%</span>}
-                  <span className="ml-2 text-xs text-ink-soft">as of {m.as_of}</span></div>
+                <div>KSE-100 <b className="num text-lg">{m.kse100 ? Math.round(m.kse100.close).toLocaleString() : "-"}</b>
+                  {m.kse100 && <span className={`num ml-2 ${m.kse100.change_pct >= 0 ? "text-up" : "text-down"}`}>{m.kse100.change_pct}%</span>}
+                  <span className={`ml-2 text-xs ${SOFT}`}>as of {m.as_of}</span></div>
                 <div className="grid grid-cols-2 gap-4">
                   {(["up", "down"] as const).map((k) => (
-                    <div key={k}><div className="label">{k === "up" ? "Top gainers" : "Top decliners"}</div>
-                      {m.top_movers[k].map((x: any) => <div key={x.ticker} className="flex justify-between"><span>{x.ticker}</span><span className={x.change_pct >= 0 ? "text-emerald-600" : "text-red-600"}>{x.change_pct}%</span></div>)}
+                    <div key={k}><div className="label mb-1">{k === "up" ? "Top gainers" : "Top decliners"}</div>
+                      {m.top_movers[k].map((x: any) => <div key={x.ticker} className="flex justify-between border-b border-line/60 py-0.5"><span>{x.ticker}</span><span className={`num ${x.change_pct >= 0 ? "text-up" : "text-down"}`}>{x.change_pct}%</span></div>)}
                     </div>
                   ))}
                 </div>
@@ -167,23 +181,25 @@ export default function Landing() {
       </section>
 
       {/* 2. story */}
-      <section id="story" className={`${SECTION} ${ALT}`} aria-labelledby="story-h">
+      <section id="story" className={SECTION} aria-labelledby="story-h">
         <Head eyebrow="A story you may recognise" title="Meet Ayesha" sub="Ayesha is a fictional investor. Her situation is a common one." />
         <h2 id="story-h" className="sr-only">Meet Ayesha</h2>
-        <ol className="mx-auto max-w-5xl space-y-10">
+        <ol className="mx-auto max-w-5xl space-y-14">
           {STORY.map((c, i) => (
-            <li key={c.n} className={`grid items-center gap-6 md:grid-cols-2 ${i % 2 ? "md:[&>div:first-child]:order-2" : ""}`}>
-              <div className="space-y-3">
-                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand dark:text-brand-dark"><IconBadge name={c.icon} />{c.tag}</p>
+            <li key={c.n} className={`grid items-center gap-8 md:grid-cols-2 ${i % 2 ? "md:[&>div:first-child]:order-2" : ""}`}>
+              <Reveal className="space-y-3">
+                <p className="flex items-center gap-2 text-sm font-medium text-brand"><IconBadge name={c.icon} />{c.tag}</p>
                 <h3 className="text-xl font-bold md:text-2xl">{c.title}</h3>
-                <p className={SOFT}>{c.text}</p>
-                <p className="rounded-lg border-l-4 border-brand bg-brand/5 px-3 py-2 text-sm font-medium dark:border-brand-dark dark:bg-brand-dark/10">{c.solved}</p>
-              </div>
-              <div className="overflow-hidden rounded-2xl shadow-md ring-1 ring-black/5"><Scene n={c.n} /></div>
+                <p className="text-slate-300">{c.text}</p>
+                <p className="rounded-lg border-l-4 border-brand bg-brand/5 px-3 py-2 text-sm font-medium">{c.solved}</p>
+              </Reveal>
+              <Reveal delay={0.1}>
+                <div className="overflow-hidden rounded-2xl border border-line shadow-[0_0_40px_-12px_rgba(47,192,166,.35)]"><Scene n={c.n} /></div>
+              </Reveal>
             </li>
           ))}
         </ol>
-        <p className={`mx-auto mt-10 max-w-2xl text-center text-sm ${SOFT}`}>Ayesha sleeps better because she knows her numbers, not because RiskLens promised her anything. It never predicts returns and it is an analytical tool, not investment advice.</p>
+        <p className={`mx-auto mt-12 max-w-2xl text-center text-sm ${SOFT}`}>Ayesha sleeps better because she knows her numbers, not because RiskLens promised her anything. It never predicts returns and it is an analytical tool, not investment advice.</p>
       </section>
 
       {/* 3. pains */}
@@ -191,30 +207,30 @@ export default function Landing() {
         <Head eyebrow="Problem to solution" title="Six worries every PSX investor has" sub="And the RiskLens feature built for each." />
         <h2 id="pains-h" className="sr-only">Problems and solutions</h2>
         <ul className="mx-auto grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {PAINS.map(([p, s, ic]) => (
-            <li key={p} className={CARD} style={{ borderColor: "var(--line)" }}>
+          {PAINS.map(([p, s, ic], i) => (
+            <li key={p}><Reveal delay={(i % 3) * 0.08} className="h-full"><div className={`${CARD} h-full`}>
               <IconBadge name={ic} />
               <p className="mt-3 font-semibold">{p}</p>
               <p className={`mt-1 text-sm ${SOFT}`}>{s}</p>
-            </li>
+            </div></Reveal></li>
           ))}
         </ul>
       </section>
 
       {/* 4. features */}
-      <section id="features" className={`${SECTION} ${ALT}`} aria-labelledby="feat-h">
+      <section id="features" className={SECTION} aria-labelledby="feat-h">
         <Head eyebrow="Features" title="Everything you need to understand your risk" sub="Built for end-of-day PSX data and the way Pakistani retail investors hold stocks." />
         <h2 id="feat-h" className="sr-only">Features</h2>
         <ul className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((f) => (
-            <li key={f.id} className={CARD} style={{ borderColor: "var(--line)" }}>
+          {FEATURES.map((f, i) => (
+            <li key={f.id}><Reveal delay={(i % 4) * 0.07} className="h-full"><div className={`${CARD} h-full`}>
               <IconBadge name={f.icon} />
               <h3 className="mt-3 font-semibold">{f.title}</h3>
               <p className={`mt-1 text-sm ${SOFT}`}>{f.body}</p>
               <ul className="mt-3 space-y-1.5 text-sm">
-                {f.bullets.map((b) => <li key={b} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand dark:bg-brand-dark" /><span>{b}</span></li>)}
+                {f.bullets.map((b) => <li key={b} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" /><span>{b}</span></li>)}
               </ul>
-            </li>
+            </div></Reveal></li>
           ))}
         </ul>
       </section>
@@ -225,52 +241,59 @@ export default function Landing() {
         <h2 id="how-h" className="sr-only">How it works</h2>
         <ol className="mx-auto grid max-w-4xl gap-4 md:grid-cols-3">
           {STEPS.map(([t, d, ic], i) => (
-            <li key={t} className={`${CARD} text-center`} style={{ borderColor: "var(--line)" }}>
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#0f2a43] text-[#2fc0a6]"><Icon d={ICONS[ic]} /></div>
-              <p className="mt-3 text-xs font-semibold text-brand dark:text-brand-dark">Step {i + 1}</p>
+            <li key={t}><Reveal delay={i * 0.1} className="h-full"><div className={`${CARD} h-full text-center`}>
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-brand ring-1 ring-brand/30"><Icon d={ICONS[ic]} /></div>
+              <p className="num mt-3 text-xs font-semibold text-brand">Step {i + 1}</p>
               <h3 className="text-lg font-bold">{t}</h3>
               <p className={`mt-1 text-sm ${SOFT}`}>{d}</p>
-            </li>
+            </div></Reveal></li>
           ))}
         </ol>
-        <div className="mx-auto mt-10 max-w-4xl rounded-2xl bg-[#0f2a43] p-5 text-slate-200">
-          <h3 className="font-semibold text-white">Under the hood</h3>
-          <p className="mt-1 text-sm">A React app served from CloudFront talks to a FastAPI backend on an Application Load Balancer with Auto Scaling, backed by RDS PostgreSQL. A scheduled Lambda loads end-of-day prices, SQS queues the heavy jobs (nightly recompute, Monte Carlo), SageMaker serves the XGBoost forecasts, and Bedrock powers the what-if and narrative. The risk engine is plain numpy and pandas, covered by unit tests.</p>
-          <ul className="mt-3 flex flex-wrap gap-2">{STACK.map((s) => <li key={s} className="rounded-full bg-white/10 px-3 py-1 text-xs">{s}</li>)}</ul>
-        </div>
+        <Reveal className="mx-auto mt-10 max-w-4xl">
+          <div className="rounded-2xl border border-line bg-raised p-5 text-slate-300">
+            <h3 className="font-semibold text-white">Under the hood</h3>
+            <p className="mt-1 text-sm">A React app served from CloudFront talks to a FastAPI backend on an Application Load Balancer with Auto Scaling, backed by RDS PostgreSQL. A scheduled Lambda loads end-of-day prices, SQS queues the heavy jobs (nightly recompute, Monte Carlo), SageMaker serves the XGBoost forecasts, and Bedrock powers the what-if and narrative. The risk engine is plain numpy and pandas, covered by unit tests.</p>
+            <ul className="mt-3 flex flex-wrap gap-2">{STACK.map((s) => <li key={s} className="rounded-full border border-line bg-white/5 px-3 py-1 text-xs">{s}</li>)}</ul>
+          </div>
+        </Reveal>
       </section>
 
       {/* 6. numbers */}
-      <section aria-label="RiskLens in numbers" className="rounded-3xl bg-gradient-to-r from-[#0f2a43] to-[#0b6b5c] px-5 py-10 text-white md:px-10">
-        <ul className="mx-auto grid max-w-5xl grid-cols-2 gap-6 text-center md:grid-cols-3 lg:grid-cols-6">
-          {STATS.map(([n, l]) => <li key={l}><div className="text-3xl font-bold text-[#2fc0a6]">{n}</div><div className="mt-1 text-xs text-slate-200">{l}</div></li>)}
+      <section aria-label="RiskLens in numbers" className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-r from-raised via-[#0d2a30] to-raised px-5 py-10 md:px-10">
+        <ul className="relative mx-auto grid max-w-5xl grid-cols-2 gap-6 text-center md:grid-cols-3 lg:grid-cols-6">
+          {STATS.map(([n, l]) => <li key={l}><div className="num text-3xl font-bold text-brand"><Stat n={n} /></div><div className="mt-1 text-xs text-slate-300">{l}</div></li>)}
         </ul>
       </section>
 
       {/* 7. FAQ */}
-      <section id="faq" className={`${SECTION} ${ALT}`} aria-labelledby="faq-h">
+      <section id="faq" className={SECTION} aria-labelledby="faq-h">
         <Head eyebrow="FAQ" title="Questions you may have" />
         <h2 id="faq-h" className="sr-only">Frequently asked questions</h2>
         <div className="mx-auto max-w-3xl space-y-3">
-          {FAQ.map(([q, a]) => (
-            <details key={q} className="group rounded-xl border bg-white px-4 py-3 dark:bg-slate-900/60" style={{ borderColor: "var(--line)" }}>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-                {q}<span aria-hidden="true" className="text-brand transition group-open:rotate-45 dark:text-brand-dark">+</span>
-              </summary>
-              <p className={`mt-2 text-sm ${SOFT}`}>{a}</p>
-            </details>
+          {FAQ.map(([q, a], i) => (
+            <Reveal key={q} delay={i * 0.04}>
+              <details className={`group ${GLASS} px-4 py-3 open:border-[#2c4a63]`}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded font-medium">
+                  {q}<span aria-hidden="true" className="text-xl text-brand transition-transform duration-200 group-open:rotate-45">+</span>
+                </summary>
+                <p className={`mt-2 text-sm ${SOFT}`}>{a}</p>
+              </details>
+            </Reveal>
           ))}
         </div>
       </section>
 
       {/* final CTA */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#0f2a43] to-[#0b6b5c] px-5 py-14 text-center text-white md:px-10">
-        <h2 className="text-2xl font-bold md:text-4xl">Know your risk before the market tells you.</h2>
-        <p className="mx-auto mt-3 max-w-xl text-slate-200">Import your holdings, see your numbers and stress-test the bad days. It is free and takes a few minutes.</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3 [&_.btn]:!bg-[#2fc0a6] [&_.btn]:!text-[#0f2a43] [&_.btn-ghost]:border-white/40 [&_.btn-ghost]:text-white [&_.btn-ghost:hover]:bg-white/10">{cta()}</div>
-      </section>
+      <Reveal>
+        <section className="relative overflow-hidden rounded-3xl border border-brand/30 bg-gradient-to-br from-raised via-[#0b2a2d] to-raised px-5 py-14 text-center md:px-10">
+          <div className="pointer-events-none absolute left-1/2 top-0 h-48 w-96 -translate-x-1/2 rounded-full bg-brand/20 blur-[90px]" aria-hidden="true" />
+          <h2 className="relative text-3xl font-bold tracking-tight md:text-4xl">Know your risk before the market tells you.</h2>
+          <p className="relative mx-auto mt-3 max-w-xl text-slate-300">Import your holdings, see your numbers and stress-test the bad days. It is free and takes a few minutes.</p>
+          <div className="relative mt-6 flex flex-wrap justify-center gap-3">{cta()}</div>
+        </section>
+      </Reveal>
 
-      <div className={`space-y-1 text-center text-xs ${SOFT}`}>
+      <div className={`mt-8 space-y-1 text-center text-xs ${SOFT}`}>
         <Disclaimer />
         <p>RiskLens uses end-of-day data and historical statistics. Past behaviour does not guarantee future results. Ayesha and the sample figures on this page are illustrative.</p>
       </div>

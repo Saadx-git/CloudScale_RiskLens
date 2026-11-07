@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Async, Panel, RegimeBadge } from "../components/ui";
+import { Async, Button, EmptyState, PageHeader, Panel, RegimeBadge } from "../components/ui";
 import { api, del, post } from "../lib/api";
 import { pkr } from "../lib/format";
 
@@ -16,26 +16,26 @@ export default function Portfolios() {
   });
   const remove = useMutation({ mutationFn: (id: string) => del(`/portfolios/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: ["portfolios"] }) });
   return (
-    <div className="space-y-4 py-4">
-      <h1 className="text-xl font-semibold">Your portfolios</h1>
+    <div className="space-y-4">
+      <PageHeader title="Your portfolios" sub="Pick one to see its risk, or start a new one." />
       <Panel>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate(); }}>
           <input id="new-portfolio" className="input" placeholder="New portfolio name" value={name} onChange={(e) => setName(e.target.value)} />
-          <button className="btn" disabled={create.isPending}>Create</button>
+          <Button disabled={create.isPending}>Create</Button>
         </form>
       </Panel>
       <Async q={q}>
-        {(rows: any[]) => rows.length === 0 ? <p className="text-sm">No portfolios yet. Create one above.</p> : (
+        {(rows: any[]) => rows.length === 0 ? <EmptyState title="No portfolios yet">Name one above and add your holdings to see your risk.</EmptyState> : (
           <div className="grid gap-3 md:grid-cols-2">
-            {rows.map((p) => (
-              <div key={p.id} className="card space-y-2">
-                <div className="flex items-center justify-between"><Link to={`/portfolios/${p.id}`} className="font-semibold">{p.name}</Link><RegimeBadge regime={p.regime} /></div>
-                <div className="text-sm">Value {pkr(p.market_value)} | VaR95 {pkr(p.var95_1d)} | {p.holdings_count} holdings</div>
+            {rows.map((p, i) => (
+              <Panel key={p.id} delay={i * 0.06} className="space-y-3">
+                <div className="flex items-center justify-between"><Link to={`/portfolios/${p.id}`} className="truncate text-lg font-semibold text-ink hover:text-brand">{p.name}</Link><RegimeBadge regime={p.regime} /></div>
+                <dl className="grid grid-cols-3 gap-2 text-sm"><div><dt className="label">Value</dt><dd className="num">{pkr(p.market_value)}</dd></div><div><dt className="label">VaR95</dt><dd className="num text-warn">{pkr(p.var95_1d)}</dd></div><div><dt className="label">Holdings</dt><dd className="num">{p.holdings_count}</dd></div></dl>
                 <div className="flex gap-2 text-sm">
                   <Link className="btn-ghost" to={`/portfolios/${p.id}/holdings`}>Holdings</Link>
-                  <button className="btn-ghost" onClick={() => remove.mutate(p.id)}>Delete</button>
+                  <Button variant="danger" aria-label={`Delete ${p.name}`} onClick={() => remove.mutate(p.id)}>Delete</Button>
                 </div>
-              </div>
+              </Panel>
             ))}
           </div>
         )}

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import { manager, signIn } from "../lib/auth";
+import { Button } from "../components/ui";
 
 export default function Callback() {
   const [err, setErr] = useState("");
@@ -10,19 +12,19 @@ export default function Callback() {
   return (
     <div className="mx-auto max-w-sm py-20 text-center" role={err ? "alert" : "status"} aria-live="polite">
       {err ? (
-        <div className="card space-y-3">
+        <div className="card space-y-3 text-center shadow-[0_0_40px_-10px_rgba(248,113,113,.4)]">
           <h1 className="text-lg font-semibold">We could not sign you in</h1>
-          <p className="text-sm text-ink-soft dark:text-slate-300">Your sign-in session may have expired or been opened in another tab. Please try again.</p>
-          <p className="break-words text-xs text-ink-soft dark:text-slate-400">{err}</p>
+          <p className="text-sm text-ink-soft">Your sign-in session may have expired or been opened in another tab. Please try again.</p>
+          <p className="break-words text-xs text-ink-soft">{err}</p>
           <div className="flex justify-center gap-3">
-            <button className="btn" onClick={signIn}>Try again</button>
+            <Button onClick={signIn}>Try again</Button>
             <Link to="/" className="btn-ghost">Back home</Link>
           </div>
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-300 border-t-brand dark:border-slate-600 dark:border-t-brand-dark" aria-hidden="true" />
-          <p className="text-sm">Signing you in...</p>
+          <motion.div className="mx-auto h-12 w-12 rounded-full border-4 border-line border-t-brand shadow-[0_0_24px_rgba(47,192,166,.35)]" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }} aria-hidden="true" />
+          <p className="text-sm text-ink-soft">Signing you in...</p>
         </div>
       )}
     </div>

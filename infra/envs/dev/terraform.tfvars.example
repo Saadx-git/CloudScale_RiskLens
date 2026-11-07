@@ -6,3 +6,4 @@ ops_emails = ["you@example.com"]
 # Custom domain (optional). Empty = no Route 53 / ACM / custom names. See docs/RUNBOOK.md "Custom domain".
 # domain_name      = "<your-domain>"
 # hosted_zone_mode = "create" # or "existing"
+# frontend_origins = ["http://localhost:5173", "https://<cloudfront-domain>"]  # browser CSV uploads need the site origin

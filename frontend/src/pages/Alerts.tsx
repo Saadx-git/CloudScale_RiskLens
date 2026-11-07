@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Async, ErrorBox, Panel } from "../components/ui";
+import { Async, Button, EmptyState, ErrorBox, PageHeader, Panel, Table } from "../components/ui";
 import { api, patch, put } from "../lib/api";
 
 const METRICS = [
@@ -26,26 +26,26 @@ export default function Alerts() {
   });
   const optIn = useMutation({ mutationFn: (v: boolean) => patch("/me", { alert_opt_in: v }), onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }) });
   return (
-    <div className="space-y-4 py-4">
-      <div className="flex items-center justify-between"><h1 className="text-xl font-semibold">Risk limit alerts</h1><Link className="btn-ghost" to={`/portfolios/${id}`}>Dashboard</Link></div>
+    <div className="space-y-4">
+      <PageHeader title="Risk limit alerts" right={<Link className="btn-ghost" to={`/portfolios/${id}`}>Dashboard</Link>} />
       <Panel title="Email alerts">
         <Async q={me}>{(m: any) => (
-          <label className="flex items-center gap-2 text-sm"><input id="opt-in" type="checkbox" checked={m.alert_opt_in} onChange={(e) => optIn.mutate(e.target.checked)} />
+          <label className="flex items-start gap-2 text-sm"><input id="opt-in" className="mt-0.5" type="checkbox" checked={m.alert_opt_in} onChange={(e) => optIn.mutate(e.target.checked)} />
             Email me at {m.email} when a limit is breached (AWS sends a one-time confirmation link first)</label>)}</Async>
       </Panel>
-      <Panel title="Limits" right={<button className="btn" onClick={() => save.mutate()}>Save limits</button>}>
+      <Panel title="Limits" right={<Button onClick={() => save.mutate()} disabled={save.isPending}>Save limits</Button>}>
         <Async q={q}>{() => (
           <div className="space-y-3">{METRICS.map((m) => (
             <div key={m.k} className="flex flex-wrap items-center gap-3 text-sm">
-              <label htmlFor={m.k} className="w-72">{m.label}</label>
+              <label htmlFor={m.k} className="w-full sm:w-72">{m.label}</label>
               <input id={m.k} className="input !w-32" type="number" step="any" placeholder={m.hint} value={vals[m.k]?.threshold ?? ""} onChange={(e) => setVals({ ...vals, [m.k]: { threshold: e.target.value, active: vals[m.k]?.active ?? true } })} />
               <label className="flex items-center gap-1"><input type="checkbox" checked={vals[m.k]?.active ?? true} onChange={(e) => setVals({ ...vals, [m.k]: { threshold: vals[m.k]?.threshold ?? "", active: e.target.checked } })} />active</label>
             </div>))}</div>)}</Async>
         {save.error && <ErrorBox error={save.error} />}
       </Panel>
       <Panel title="Alert history">
-        <Async q={q}>{(d: any) => d.events.length === 0 ? <p className="text-sm">No alerts sent yet. The nightly check runs after each price update.</p> :
-          <table className="t"><thead><tr><th>When</th><th>Metric</th><th>Value</th></tr></thead><tbody>{d.events.map((e: any, i: number) => <tr key={i}><td>{new Date(e.sent_at).toLocaleString()}</td><td>{e.metric}</td><td>{Number(e.value).toFixed(4)}</td></tr>)}</tbody></table>}</Async>
+        <Async q={q}>{(d: any) => d.events.length === 0 ? <EmptyState title="No alerts sent yet">The nightly check runs after each price update.</EmptyState> :
+          <Table left><thead><tr><th>When</th><th>Metric</th><th>Value</th></tr></thead><tbody>{d.events.map((e: any, i: number) => <tr key={i}><td>{new Date(e.sent_at).toLocaleString()}</td><td>{e.metric}</td><td>{Number(e.value).toFixed(4)}</td></tr>)}</tbody></Table>}</Async>
       </Panel>
     </div>
   );
