@@ -79,20 +79,20 @@ arrow(365, 360, 365, 490, "egress", "#7d8b99")
 
 # right column: regional services
 zone(1200, 190, 570, 850, "Regional services (outside the VPC)", "#98a2b3")
-box(1230, 235, 250, 60, "EventBridge Scheduler", "serverless", "cron 18:00 PKT Mon-Fri")
-box(1510, 235, 230, 60, "Lambda price-fetcher", "serverless", "no VPC, PSX + Frankfurter")
+box(1230, 235, 250, 60, "EventBridge Scheduler", "serverless", "nightly job 18:00 PKT Mon-Fri")
+box(1510, 235, 230, 60, "Daily PSX fetch", "ops", "laptop cron after close (PSX blocks AWS)")
 box(1230, 335, 250, 60, "S3 data", "storage", "raw/ prices/ releases/ ml/")
 box(1510, 335, 230, 60, "S3 uploads", "storage", "holdings CSV, 7-day expiry")
 box(1230, 435, 250, 60, "SQS analysis-jobs", "msg", "visibility 1800 s, DLQ after 3")
 box(1510, 435, 230, 60, "SNS risk-alerts / ops-alarms", "msg", "per-user filter policy")
-box(1230, 535, 250, 60, "SageMaker serverless", "ml", "XGBoost forecast endpoint (planned)")
-box(1510, 535, 230, 60, "Bedrock Converse", "ml", "Claude Haiku 4.5: what-if, narrative")
-box(1230, 635, 250, 60, "CloudWatch", "ops", "dashboard + 14 alarms")
+box(1230, 535, 250, 60, "SageMaker serverless", "ml", "XGBoost forecast endpoint (xgb-v2)")
+box(1510, 535, 230, 60, "Bedrock Converse", "ml", "Amazon Nova 2 Lite: what-if, narrative")
+box(1230, 635, 250, 60, "CloudWatch", "ops", "dashboard + 12 alarms")
 box(1510, 635, 230, 60, "AWS Budgets", "ops", "$50 cap, alerts 50/80/100%")
 box(1230, 735, 250, 60, "SSM Parameter Store", "ops", "DB password, keys, no SSH")
 box(1510, 735, 230, 60, "IAM", "ops", "one least-privilege role per component")
 box(1230, 835, 510, 60, "Terraform state in S3 (versioned, locked)", "ops", "bootstrap stack + envs/dev")
-arrow(1480, 265, 1510, 265); arrow(1625, 295, 1480, 345, "daily CSV")
+arrow(1625, 295, 1480, 345, "daily CSV")
 arrow(1230, 375, 1010, 505, "S3 events", "#a35fd0")
 arrow(1230, 460, 1010, 530, "jobs", "#b4476b")
 arrow(1230, 560, 840, 540, "invoke", "#0b6b5c")
@@ -100,7 +100,7 @@ arrow(1510, 560, 1010, 545, "", "#0b6b5c")
 
 # bottom legend flows
 flows = ["1 Page load: Browser -> CloudFront -> S3 frontend", "2 Sign-in: Cognito hosted login -> JWT on every API call",
-         "3 API: CloudFront /api/* -> ALB -> EC2 -> RDS", "4 Daily data: Scheduler -> price-fetcher -> S3 -> ingest -> RDS -> SQS -> worker -> SNS",
+         "3 API: CloudFront /api/* -> ALB -> EC2 -> RDS", "4 Daily data: laptop fetch -> S3 -> ingest Lambda -> RDS -> SQS -> worker -> SageMaker + SNS",
          "5 Holdings CSV: presigned PUT -> S3 uploads -> csv-ingest -> RDS", "6 AI: EC2/worker -> NAT -> Bedrock / SageMaker"]
 for i, t in enumerate(flows):
     els.append(f'<text x="40" y="{1060 + (i % 3) * 0}" font-size="0"></text>')
