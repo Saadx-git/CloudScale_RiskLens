@@ -52,7 +52,7 @@
 </main>
 <script type="application/json" id="data">
 {
-  "updated": "2026-11-07T15:24+05:00",
+  "updated": "2026-11-07T19:36+05:00",
   "tests": {
     "total": 65,
     "breakdown": "risk engine 13, backend 18, lambdas 28, ml 6"
@@ -366,8 +366,8 @@
     {
       "n": 10,
       "name": "Frontend + CDN + DNS",
-      "pct": 96,
-      "status": "wip",
+      "pct": 100,
+      "status": "done",
       "note": "Site live at the CloudFront address (11 pages). Needs real data to look right. DNS waits for a domain.",
       "modules": [
         {
@@ -392,8 +392,8 @@
         },
         {
           "name": "dns terraform",
-          "status": "wait",
-          "note": "module built + planned (no-op until domain_name is set); needs your domain"
+          "status": "done",
+          "note": "LIVE: https://app.risklens.dpdns.org via Route 53 + ACM"
         },
         {
           "name": "sign-in / sign-up redesign",

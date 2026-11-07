@@ -22,7 +22,7 @@ li{margin:2px 0}
 volatility, Sharpe, beta, drawdown, VaR (historical and Monte Carlo), runs stress scenarios (presets, sliders and plain-language what-ifs),
 forecasts price ranges, backtests how the numbers held up (Kupiec VaR test and forecast-vs-realized), and emails limit alerts. Users can sign up themselves, generate a 7-page PDF risk report with charts, and delete their account. The interface is a dark trading-terminal style React app (framer-motion animation, a story homepage).
 Prices refresh daily from PSX Market Watch. Output is analytical, not investment advice.
-Architecture: see the figure below (guide: <code>docs/ARCHITECTURE.html</code>). Live site: the CloudFront address (no custom domain; see section 3).</p>
+Architecture: see the figure below (guide: <code>docs/ARCHITECTURE.html</code>). Live site: <strong>https://app.risklens.dpdns.org</strong> (Route 53 hosted zone, HTTPS via ACM; API at https://api.risklens.dpdns.org; the CloudFront address also still works).</p>
 <p><img alt="RiskLens architecture" src="architecture.png" /></p>
 <p>Data: real dataset of 46,322 rows, 2017-01-02 to 2026-11-06, 19 series, 0 rejected rows; 16 corporate-action days are flagged <code>suspect</code>
 (one-day stock moves beyond +/-11%) and excluded rather than adjusted.</p>
@@ -172,7 +172,12 @@ explains results. Every number shown to users comes from the risk engine or the 
 <li>Corporate-action guard: one-day stock moves beyond +/-11% are flagged <code>suspect</code> and excluded (no split/bonus adjustment; known limitation).</li>
 <li>AI model: Amazon Nova 2 Lite primary with Nova Lite fallback. Claude Haiku 4.5 was the first choice but was dropped: it intermittently refused on this account and the Anthropic use-case form stayed open; Nova works reliably.</li>
 <li><strong>Edge-fetch finding:</strong> PSX refuses requests from AWS IP addresses, so the deployed <code>price-fetcher</code> Lambda is blocked. The daily fetch therefore runs from the operator's laptop (<code>scripts/fetch_daily.py</code>, cron 17:30/19:30/21:30 PKT Mon-Fri) and uploads the normalized CSV to S3, which triggers ingest and the nightly job. While the stack is paused the file is parked under <code>pending/daily/</code> and <code>make resume</code> moves it in. The Lambda stays in the architecture but its schedule is kept DISABLED. This is a real limit of a cloud-only design and is stated openly.</li>
-<li>Forecasting: XGBoost trained from the project's own price history, served from a SageMaker serverless endpoint (bills per request).</li>
+<li>
+<p>Forecasting: XGBoost trained from the project's own price history, served from a SageMaker serverless endpoint (bills per request).</p>
+</li>
+<li>
+<p><strong>DNS (Route 53):</strong> Route 53 domain registration is refused on this account ("Free Tier accounts are not supported for this service"), and a ClouDNS free zone refused NS delegation, so the free domain <code>risklens.dpdns.org</code> (DigitalPlat) was registered and its nameservers pointed at a Route 53 hosted zone. Route 53 resolves <code>app.</code> (alias to CloudFront) and <code>api.</code> (alias to the ALB); an ACM certificate (DNS-validated in Route 53) gives HTTPS on both, the ALB redirects HTTP to HTTPS, and CloudFront reaches the API over HTTPS. Cognito accepts sign-in from the new name.</p>
+</li>
 </ul>
 <h2 id="s4">4. Build process and verification</h2>
 <ul>

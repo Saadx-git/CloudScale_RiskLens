@@ -1,5 +1,7 @@
 # RiskLens
 
+Live: https://app.risklens.dpdns.org (Route 53 + ACM HTTPS; also https://d32ly73nf0mk2u.cloudfront.net)
+
 Portfolio risk and forecast lab for Pakistani retail investors (CS-4075 CloudScale project) on AWS.
 Users enter PSX holdings; RiskLens computes volatility, Sharpe, beta, drawdown, VaR (historical and Monte Carlo),
 runs stress scenarios (including plain-language what-ifs through Amazon Bedrock) and forecasts price ranges with a SageMaker model.

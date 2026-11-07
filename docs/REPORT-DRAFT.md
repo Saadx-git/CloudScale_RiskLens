@@ -7,7 +7,7 @@ RiskLens is a portfolio risk and forecast lab for Pakistani retail investors. Us
 volatility, Sharpe, beta, drawdown, VaR (historical and Monte Carlo), runs stress scenarios (presets, sliders and plain-language what-ifs),
 forecasts price ranges, backtests how the numbers held up (Kupiec VaR test and forecast-vs-realized), and emails limit alerts. Users can sign up themselves, generate a 7-page PDF risk report with charts, and delete their account. The interface is a dark trading-terminal style React app (framer-motion animation, a story homepage).
 Prices refresh daily from PSX Market Watch. Output is analytical, not investment advice.
-Architecture: see the figure below (guide: `docs/ARCHITECTURE.html`). Live site: the CloudFront address (no custom domain; see section 3).
+Architecture: see the figure below (guide: `docs/ARCHITECTURE.html`). Live site: **https://app.risklens.dpdns.org** (Route 53 hosted zone, HTTPS via ACM; API at https://api.risklens.dpdns.org; the CloudFront address also still works).
 
 ![RiskLens architecture](architecture.png)
 
@@ -77,6 +77,8 @@ Source code: private repository https://github.com/Saadx-git/CloudScale_RiskLens
 - AI model: Amazon Nova 2 Lite primary with Nova Lite fallback. Claude Haiku 4.5 was the first choice but was dropped: it intermittently refused on this account and the Anthropic use-case form stayed open; Nova works reliably.
 - **Edge-fetch finding:** PSX refuses requests from AWS IP addresses, so the deployed `price-fetcher` Lambda is blocked. The daily fetch therefore runs from the operator's laptop (`scripts/fetch_daily.py`, cron 17:30/19:30/21:30 PKT Mon-Fri) and uploads the normalized CSV to S3, which triggers ingest and the nightly job. While the stack is paused the file is parked under `pending/daily/` and `make resume` moves it in. The Lambda stays in the architecture but its schedule is kept DISABLED. This is a real limit of a cloud-only design and is stated openly.
 - Forecasting: XGBoost trained from the project's own price history, served from a SageMaker serverless endpoint (bills per request).
+
+- **DNS (Route 53):** Route 53 domain registration is refused on this account ("Free Tier accounts are not supported for this service"), and a ClouDNS free zone refused NS delegation, so the free domain `risklens.dpdns.org` (DigitalPlat) was registered and its nameservers pointed at a Route 53 hosted zone. Route 53 resolves `app.` (alias to CloudFront) and `api.` (alias to the ALB); an ACM certificate (DNS-validated in Route 53) gives HTTPS on both, the ALB redirects HTTP to HTTPS, and CloudFront reaches the API over HTTPS. Cognito accepts sign-in from the new name.
 
 ## 4. Build process and verification
 - Infrastructure is Terraform (modules under `infra/modules`), applied in bolts, each after an in-session approval of the plan.
