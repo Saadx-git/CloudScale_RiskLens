@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from risk_engine import var_backtest
+from risk_engine import var_backtest, var_history
 
 from ..db import get_session
 from ..deps import owned_portfolio
@@ -33,7 +33,15 @@ async def risk_history(p: dict = Depends(owned_portfolio), session: AsyncSession
     rows = (await session.execute(text("""
         SELECT as_of, market_value, var95_1d, var99_1d, es95_1d, ann_vol, regime
         FROM risk_snapshots WHERE portfolio_id = :p ORDER BY as_of"""), {"p": p["id"]})).mappings().all()
-    return [dict(r) for r in rows]
+    snaps = [dict(r) | {"modeled": False} for r in rows]
+    # a new portfolio has few nightly snapshots: fill the year before them from price history at today's holdings
+    try:
+        ctx = await svc.build_ctx(session, p["id"])
+        modeled = await asyncio.to_thread(var_history, ctx)
+    except ValueError:
+        return snaps
+    first = str(snaps[0]["as_of"]) if snaps else "9999-12-31"
+    return [m | {"modeled": True} for m in modeled if m["as_of"] < first] + snaps
 
 
 @router.get("/portfolios/{portfolio_id}/var-backtest")

@@ -163,6 +163,20 @@ def historical_var(ctx: Ctx) -> dict:
             "es95_1d": float(-ctx.V * tail.mean()), "var95_pct": float(-q95), "observations": len(rp)}
 
 
+def var_history(ctx: Ctx, days: int = 250) -> list[dict]:
+    """Daily 1-day historical VaR95 / ES95 / volatility for the last `days` dates, holding TODAY's quantities fixed:
+    "what would this portfolio's VaR have been on each past day". Same window and quantile as historical_var."""
+    cfg = ctx.cfg
+    rp = (ctx.ret[ctx.tick].dropna() @ ctx.w)
+    win = rp.rolling(cfg.hist_var_days, min_periods=cfg.hist_var_min_days)
+    q95 = win.quantile(0.05)
+    vol = win.std() * np.sqrt(252)
+    value = (ctx.px[ctx.tick] * ctx.qty).sum(axis=1, min_count=len(ctx.tick)).reindex(rp.index)
+    df = pd.DataFrame({"q95": q95, "vol": vol, "v": value}).dropna().tail(days)
+    return [{"as_of": d.date().isoformat(), "market_value": float(r.v), "var95_1d": float(-r.v * r.q95),
+             "ann_vol": float(r.vol)} for d, r in df.iterrows()]
+
+
 # ---------- B10 ----------
 def monte_carlo_var(ctx: Ctx, regime: str = "calm", seed: int | None = None,
                     paths: int | None = None, horizon: int | None = None) -> dict:

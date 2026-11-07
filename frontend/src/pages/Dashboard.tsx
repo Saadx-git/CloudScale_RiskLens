@@ -49,7 +49,11 @@ export default function Dashboard() {
             <div><Panel title="Share of money vs share of risk"><WeightVsRisk rc={r.risk_contribution} height={360} /></Panel></div>
             <div><Panel title="Correlation"><Heatmap tickers={r.correlation.tickers} matrix={r.correlation.matrix} /></Panel></div>
             <div><Panel title="Daily VaR95 history">
-              <Async q={hist}>{(h: any[]) => h.length < 2 ? <EmptyState title="History is still building">Nightly snapshots are saved as they run ({h.length} so far).</EmptyState> : <Line1 data={h.map((x) => ({ date: x.as_of, v: Number(x.var95_1d) }))} x="date" y="v" label="VaR95" height={340} />}</Async>
+              <Async q={hist}>{(h: any[]) => h.length < 2 ? <EmptyState title="History is still building">Not enough price history yet for these holdings.</EmptyState> : (
+                <>
+                  <Line1 data={h.map((x) => ({ date: x.as_of, v: Number(x.var95_1d) }))} x="date" y="v" label="VaR95" height={340} />
+                  {h.some((x) => x.modeled) && <p className="mt-2 text-xs text-ink-soft">Days before your first nightly snapshot are modeled from price history with today's holdings ({h.filter((x) => x.modeled).length} days); later days are the saved nightly snapshots ({h.filter((x) => !x.modeled).length}).</p>}
+                </>)}</Async>
             </Panel></div>
             <div><Panel title="Drawdown (past year)"><DrawdownChart data={r.drawdown_series ?? []} height={340} /></Panel></div>
             <div><Panel title="21-day forecast" right={<Link className="text-sm text-brand hover:underline" to={`/portfolios/${id}/forecast`}>Open forecast</Link>}>

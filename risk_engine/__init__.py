@@ -17,6 +17,7 @@ from .core import (
                    sharpe,
                    stress,
                    var_backtest,
+                   var_history,
                    volatility,
 )
 
@@ -40,5 +41,6 @@ __all__ = [
                    "sharpe",
                    "stress",
                    "var_backtest",
+                   "var_history",
                    "volatility",
 ]

@@ -181,3 +181,13 @@ def test_long_gap_masking_works_with_many_columns():
 
     r = log_returns(px, px.index[-1])
     assert r.shape == (120, 3) and int(r.isna().any(axis=1).sum()) == 1  # exactly the one return across the hole is dropped
+
+
+def test_var_history_ends_at_todays_var():
+    from risk_engine import var_history
+    rng = np.random.default_rng(3)
+    px = prices_from_returns({"A": rng.normal(0, 0.01, 600), "B": rng.normal(0, 0.02, 600)})
+    ctx = Ctx({"A": 10, "B": 5}, px, px.index[-1], RiskConfig())
+    h = var_history(ctx, days=120)
+    assert len(h) == 120 and h[-1]["as_of"] == px.index[-1].date().isoformat()
+    assert abs(h[-1]["var95_1d"] - historical_var(ctx)["var95_1d"]) < 1e-6 * h[-1]["var95_1d"]

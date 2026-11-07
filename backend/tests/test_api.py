@@ -44,7 +44,8 @@ async def test_risk_all_metrics_fast(client, h1):
     assert j["regime"]["regime"] in ("calm", "volatile", "stressed")
     assert j["var"]["var95_1d"] > 0 and dt < 1.0
     hist = await client.get(f"/api/v1/portfolios/{pid}/risk/history", headers=h1)
-    assert len(hist.json()) == 1
+    h = hist.json()
+    assert h[-1]["modeled"] is False and len(h) > 100 and all(x["modeled"] for x in h[:-1])  # 1 snapshot + backfill
 
 
 async def test_stress_presets_and_custom(client, h1):
