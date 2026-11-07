@@ -66,3 +66,9 @@ Last updated: 2026-11-06 (end of day 1)
 - REAL DATA LIVE; 24/24 end-to-end checks pass on AWS. Everything PAUSED (only ALB bills). Synthetic data wiped.
 - Next session: user runs scripts/fetch_daily.py after market close; ML (local XGBoost -> SageMaker serverless) when user says go; DNS when domain known; load test + DLQ drill + crash-day; screenshots/report/video.
 - Pages: progress https://claude.ai/artifact/MownrpqX1egzABQG2UT7uK ; architecture guide https://claude.ai/artifact/McCED7aBrfuswdASPy2yKE (docs/ARCHITECTURE.html, built by scripts/build_architecture_guide.py).
+
+## Checkpoint 2026-11-07 afternoon (final)
+- LIVE: everything incl. SageMaker endpoint risklens-forecast (xgb-v2, local-trained: training quota 0), Nova 2 Lite, branded Cognito UI, dark redesign, delete account. 27/27 end-to-end, 65 tests.
+- Laptop cron runs scripts/fetch_daily.py 17:30/19:30/21:30 PKT Mon-Fri; while paused files go to pending/daily and resume.sh loads them.
+- Release key now backend-afc1277; deploy = upload release, set release_key in tfvars, plan -target=module.compute, apply (ASG auto instance refresh).
+- Left: DNS (needs domain), video (user), final report PDF. Pause with `make pause` when not demoing.

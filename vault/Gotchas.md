@@ -9,3 +9,4 @@
 - Security groups with circular refs: use standalone `aws_vpc_security_group_*_rule` resources.
 - pg8000 native: cast params explicitly (`CAST(:d AS date) - 10`), else date arithmetic is typed integer.
 - pytest: two `conftest.py` files clash in default import mode; use `--import-mode=importlib` (set) and shared helpers via pythonpath (`tests/`, `backend/tests`).
+- Cognito managed login branding (aws_cognito_managed_login_branding) always shows a 1-change plan (settings/settings_all read-back quirk); harmless. Logo asset must be 1:1..4:1; Cognito rejects unknown settings properties (e.g. input.darkMode.hover).

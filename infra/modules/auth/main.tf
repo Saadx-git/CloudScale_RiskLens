@@ -53,4 +53,6 @@ resource "aws_cognito_user_pool_client" "web" {
 resource "aws_cognito_user_pool_domain" "main" {
   domain       = "risklens-${data.aws_caller_identity.me.account_id}"
   user_pool_id = aws_cognito_user_pool.main.id
+  # v2 = managed login (themeable via branding.tf). Requires the Essentials/Plus feature plan.
+  managed_login_version = 2
 }
