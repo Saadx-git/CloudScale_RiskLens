@@ -12,7 +12,7 @@ export function manager(): UserManager {
     client_id: c.cognitoClientId,
     redirect_uri: `${window.location.origin}/callback`,
     response_type: "code",
-    scope: "openid email profile",
+    scope: "openid email profile aws.cognito.signin.user.admin",
     userStore: new WebStorageStateStore({ store: window.sessionStorage }),
     metadata: {
       issuer: `https://cognito-idp.${c.region}.amazonaws.com/${c.cognitoPoolId}`,

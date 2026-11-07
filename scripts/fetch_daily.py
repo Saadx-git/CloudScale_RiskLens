@@ -73,6 +73,12 @@ out.mkdir(parents=True, exist_ok=True)
 print(f"market date {market_date}: {len(rows)} rows (KSE-100 {kse}, USD/PKR {usdpkr}, gold PKR/oz {gold and round(gold)})")
 print(f"saved data/daily/{market_date}.csv")
 if s3:
+    db = sess.client("rds").describe_db_instances(DBInstanceIdentifier="risklens-db")["DBInstances"][0]["DBInstanceStatus"]
+    if db != "available":
+        # stack paused: park the file outside prices/ (no ingest trigger); resume.sh moves it in once RDS is up
+        s3.put_object(Bucket=bucket, Key=f"pending/daily/{market_date}.csv", Body=body.encode(), ContentType="text/csv")
+        print(f"database is {db}: parked as pending/daily/{market_date}.csv; it loads automatically on the next resume")
+        sys.exit(0)
     s3.put_object(Bucket=bucket, Key=key, Body=body.encode(), ContentType="text/csv")
     s3.put_object(Bucket=bucket, Key=f"raw/{market_date}/market-watch.html", Body=html.encode(), ContentType="text/html")
     print(f"uploaded s3://{bucket}/{key}  (ingest and the nightly job start automatically)")

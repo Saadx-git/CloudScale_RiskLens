@@ -73,6 +73,11 @@ async def current_user(authorization: str | None = Header(default=None),
                     ON CONFLICT (cognito_sub) DO UPDATE SET email = users.email RETURNING id, email"""),
             {"s": claims.sub, "e": email})).first()
         await session.commit()
+    elif row.email.endswith("@unknown") and (email := claims.email or _email_from_cognito(token)):
+        # repairs users created before the token carried the Cognito user-admin scope
+        row = (await session.execute(text("UPDATE users SET email = :e WHERE id = :i RETURNING id, email"),
+                                     {"e": email, "i": row.id})).first()
+        await session.commit()
     return CurrentUser(str(row.id), claims.sub, row.email, "admin" in claims.groups)
 
 

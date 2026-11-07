@@ -37,7 +37,7 @@ variable "logout_urls" {
 
 variable "bedrock_model_id" {
   type    = string
-  default = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+  default = "us.amazon.nova-2-lite-v1:0"
 }
 
 variable "release_key" {

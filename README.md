@@ -37,7 +37,7 @@ Idle: `make pause` (app servers, RDS, NAT, schedule); `make resume`. The ALB kee
 - Frankfurter API for gold (XAU) and USD/PKR.
 
 ## Models
-Bedrock: `us.anthropic.claude-haiku-4-5-20251001-v1:0` (Claude Haiku 4.5; Amazon Nova Lite also verified). Haiku 5.5 is not enabled on this account.
+Bedrock: `us.amazon.nova-2-lite-v1:0` (Amazon Nova 2 Lite), with `us.amazon.nova-lite-v1:0` as fallback.
 
 ## Known limitations
 No corporate-action (split/bonus) adjustment: one-day moves beyond +/-11% are flagged `suspect` and excluded. CloudFront-to-ALB traffic is
