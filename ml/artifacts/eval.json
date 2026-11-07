@@ -1,42 +1,1115 @@
 {
-  "5": {
-    "n": 4151,
-    "model": {
-      "mae": 0.03136515398200952,
-      "rmse": 0.04301861881576422,
-      "direction_accuracy": 0.478679836184052
+  "model_version": "xgb-v2",
+  "method": "walk-forward monthly over the last 12 months; train ends 21 trading days before each scored month; early stopping on an inner slice at the end of the training window; z10/z90 and shrink fitted on prior folds only (3 extra calibration months precede the scored year)",
+  "chosen": {
+    "variant": "w126|base|spec|shrunk",
+    "feature_set": "spec",
+    "window_days": 126,
+    "half_life_days": null,
+    "hp_name": "base",
+    "hyperparameters": {
+      "objective": "reg:squarederror",
+      "base_score": 0.0,
+      "max_depth": 4,
+      "eta": 0.05,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "min_child_weight": 20,
+      "eval_metric": "rmse"
     },
-    "baseline_zero": {
-      "mae": 0.028338198616869772,
-      "rmse": 0.03947575568741795,
-      "direction_accuracy": null
-    },
-    "baseline_mean_drift": {
-      "mae": 0.028654510798897977,
-      "rmse": 0.03955303324234806,
-      "direction_accuracy": 0.4654300168634064
-    },
-    "band_coverage_10_90": 0.799807275355336,
-    "mean_drift": 0.002509781103155817
+    "num_round": 150,
+    "early_stopping_rounds": null,
+    "shrink": 0.2224980350939602,
+    "csv_weights": false
   },
-  "21": {
-    "n": 3863,
-    "model": {
-      "mae": 0.06280809907336868,
-      "rmse": 0.08405322448935167,
-      "direction_accuracy": 0.5260160497023039
+  "horizons": {
+    "5": {
+      "n": 4151,
+      "mae": 0.0285825634512291,
+      "rmse": 0.03982606902855085,
+      "baseline_zero_mae": 0.028338198616869772,
+      "baseline_zero_rmse": 0.03947575568741795,
+      "baseline_mean_mae": 0.02864934766298726,
+      "direction_accuracy": 0.5160202360876898,
+      "band_coverage": 0.8369067694531438,
+      "mae_vs_zero": 1.0086231604790101
     },
-    "baseline_zero": {
-      "mae": 0.062347623872893145,
-      "rmse": 0.08415709685442412,
-      "direction_accuracy": null
+    "21": {
+      "n": 3863,
+      "mae": 0.061551057815475305,
+      "rmse": 0.084702309604261,
+      "baseline_zero_mae": 0.062347623872893145,
+      "baseline_zero_rmse": 0.08415709685442412,
+      "baseline_mean_mae": 0.06395828831887032,
+      "direction_accuracy": 0.6261972560186384,
+      "band_coverage": 0.8868754853740616,
+      "mae_vs_zero": 0.9872237944618101
+    }
+  },
+  "comparison": [
+    {
+      "variant": "w126|base|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.0285825634512291,
+          "rmse": 0.03982606902855085,
+          "direction_accuracy": 0.5160202360876898,
+          "band_coverage": 0.8369067694531438,
+          "mae_vs_zero": 1.0086231604790101
+        },
+        "21": {
+          "mae": 0.061551057815475305,
+          "rmse": 0.084702309604261,
+          "direction_accuracy": 0.6261972560186384,
+          "band_coverage": 0.8868754853740616,
+          "mae_vs_zero": 0.9872237944618101
+        }
+      }
     },
-    "baseline_mean_drift": {
-      "mae": 0.06403664269488647,
-      "rmse": 0.08515432557822773,
-      "direction_accuracy": 0.4457675381827595
+    {
+      "variant": "w126|base|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028419050327074823,
+          "rmse": 0.039642488774057225,
+          "direction_accuracy": 0.43820766080462537,
+          "band_coverage": 0.8479884365213202,
+          "mae_vs_zero": 1.0028530998493645
+        },
+        "21": {
+          "mae": 0.062286761464513334,
+          "rmse": 0.08503641527301378,
+          "direction_accuracy": 0.5161791353870049,
+          "band_coverage": 0.8894641470359824,
+          "mae_vs_zero": 0.9990238215251973
+        }
+      }
     },
-    "band_coverage_10_90": 0.799637587367331,
-    "mean_drift": 0.009958395065044881
-  }
+    {
+      "variant": "w84|base|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.02853670217740171,
+          "rmse": 0.03982112291490978,
+          "direction_accuracy": 0.5136111780293905,
+          "band_coverage": 0.8588291977836666,
+          "mae_vs_zero": 1.0070048051824214
+        },
+        "21": {
+          "mae": 0.06205307376717802,
+          "rmse": 0.08464518109853902,
+          "direction_accuracy": 0.5643282422987316,
+          "band_coverage": 0.8892052808697903,
+          "mae_vs_zero": 0.9952756803320105
+        }
+      }
+    },
+    {
+      "variant": "full|reg|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.02837396384017652,
+          "rmse": 0.03946638467919009,
+          "direction_accuracy": 0.4743435316791135,
+          "band_coverage": 0.8422066971814021,
+          "mae_vs_zero": 1.0012620852789653
+        },
+        "21": {
+          "mae": 0.06252370364129568,
+          "rmse": 0.08434108139880682,
+          "direction_accuracy": 0.45793424799378724,
+          "band_coverage": 0.8708257830701527,
+          "mae_vs_zero": 1.002824161651477
+        }
+      }
+    },
+    {
+      "variant": "full|reg|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028402893541817357,
+          "rmse": 0.03950952192878056,
+          "direction_accuracy": 0.4630209588051072,
+          "band_coverage": 0.8460611900746808,
+          "mae_vs_zero": 1.0022829582720572
+        },
+        "21": {
+          "mae": 0.06250325519870406,
+          "rmse": 0.08435229262259188,
+          "direction_accuracy": 0.45586331866425056,
+          "band_coverage": 0.8664250582448874,
+          "mae_vs_zero": 1.002496186961803
+        }
+      }
+    },
+    {
+      "variant": "w84|base|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028543390402152306,
+          "rmse": 0.03982289773799506,
+          "direction_accuracy": 0.5054203806311732,
+          "band_coverage": 0.8581064803661769,
+          "mae_vs_zero": 1.0072408196461853
+        },
+        "21": {
+          "mae": 0.062264337912932885,
+          "rmse": 0.08460957207313077,
+          "direction_accuracy": 0.5583743204763137,
+          "band_coverage": 0.8894641470359824,
+          "mae_vs_zero": 0.9986641678577831
+        }
+      }
+    },
+    {
+      "variant": "w63|base|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028482163666119522,
+          "rmse": 0.03985054955718751,
+          "direction_accuracy": 0.4972295832329559,
+          "band_coverage": 0.8797880028908697,
+          "mae_vs_zero": 1.0050802470261482
+        },
+        "21": {
+          "mae": 0.06258243226323561,
+          "rmse": 0.08497063136566974,
+          "direction_accuracy": 0.523168521874191,
+          "band_coverage": 0.9042195185089309,
+          "mae_vs_zero": 1.003766116104459
+        }
+      }
+    },
+    {
+      "variant": "w63|base|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028599239246890295,
+          "rmse": 0.040023681061231685,
+          "direction_accuracy": 0.44977113948446157,
+          "band_coverage": 0.8846061190074681,
+          "mae_vs_zero": 1.0092116169256125
+        },
+        "21": {
+          "mae": 0.06244098521833496,
+          "rmse": 0.08460766741309385,
+          "direction_accuracy": 0.473725084131504,
+          "band_coverage": 0.8967123996893606,
+          "mae_vs_zero": 1.001497432294006
+        }
+      }
+    },
+    {
+      "variant": "full|base|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028479000328696987,
+          "rmse": 0.03955747224113914,
+          "direction_accuracy": 0.48687063358226934,
+          "band_coverage": 0.8393158275114431,
+          "mae_vs_zero": 1.0049686189913072
+        },
+        "21": {
+          "mae": 0.06271998104088379,
+          "rmse": 0.08453617345817127,
+          "direction_accuracy": 0.5415480196738286,
+          "band_coverage": 0.8672016567434636,
+          "mae_vs_zero": 1.0059722752024962
+        }
+      }
+    },
+    {
+      "variant": "w84|reg|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028446419461053387,
+          "rmse": 0.03971383410574754,
+          "direction_accuracy": 0.45892556010599855,
+          "band_coverage": 0.8566610455311973,
+          "mae_vs_zero": 1.0038189034400793
+        },
+        "21": {
+          "mae": 0.06288121490955748,
+          "rmse": 0.08517559607917156,
+          "direction_accuracy": 0.45741651566140307,
+          "band_coverage": 0.8811804297178358,
+          "mae_vs_zero": 1.0085583219298326
+        }
+      }
+    },
+    {
+      "variant": "full|base|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028589286349121723,
+          "rmse": 0.03961002736154078,
+          "direction_accuracy": 0.46013008913514813,
+          "band_coverage": 0.8369067694531438,
+          "mae_vs_zero": 1.0088603984906253
+        },
+        "21": {
+          "mae": 0.06258501485875267,
+          "rmse": 0.08432350577889941,
+          "direction_accuracy": 0.4436966088532229,
+          "band_coverage": 0.8664250582448874,
+          "mae_vs_zero": 1.003807538621576
+        }
+      }
+    },
+    {
+      "variant": "w63|reg|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028528014242176766,
+          "rmse": 0.039927941288960316,
+          "direction_accuracy": 0.4916887496988677,
+          "band_coverage": 0.8689472416285232,
+          "mae_vs_zero": 1.006698224819202
+        },
+        "21": {
+          "mae": 0.06275636674946623,
+          "rmse": 0.085028242275839,
+          "direction_accuracy": 0.48770385710587627,
+          "band_coverage": 0.8897230132021745,
+          "mae_vs_zero": 1.0065558693528784
+        }
+      }
+    },
+    {
+      "variant": "full|reg|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.028517086714705618,
+          "rmse": 0.039515234921329676,
+          "direction_accuracy": 0.4743435316791135,
+          "band_coverage": 0.836424957841484,
+          "mae_vs_zero": 1.0063126135946183
+        },
+        "21": {
+          "mae": 0.06281391339606711,
+          "rmse": 0.08456299629921168,
+          "direction_accuracy": 0.45793424799378724,
+          "band_coverage": 0.8622831995858141,
+          "mae_vs_zero": 1.0074788659809166
+        }
+      }
+    },
+    {
+      "variant": "w84|reg|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.02849110841307319,
+          "rmse": 0.03974198314128969,
+          "direction_accuracy": 0.46229824138761744,
+          "band_coverage": 0.854492893278728,
+          "mae_vs_zero": 1.0053958897765785
+        },
+        "21": {
+          "mae": 0.06288625775087132,
+          "rmse": 0.08523752558255364,
+          "direction_accuracy": 0.45534558633186645,
+          "band_coverage": 0.8829924928811804,
+          "mae_vs_zero": 1.008639204584224
+        }
+      }
+    },
+    {
+      "variant": "w63|reg|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028559619712362826,
+          "rmse": 0.0400109660341731,
+          "direction_accuracy": 0.496988677427126,
+          "band_coverage": 0.8754516983859311,
+          "mae_vs_zero": 1.0078135204882515
+        },
+        "21": {
+          "mae": 0.0627434501989421,
+          "rmse": 0.08498876550703006,
+          "direction_accuracy": 0.49262231426352576,
+          "band_coverage": 0.8912762101993269,
+          "mae_vs_zero": 1.0063486994605588
+        }
+      }
+    },
+    {
+      "variant": "w126|reg|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028287708341114232,
+          "rmse": 0.03942821519996598,
+          "direction_accuracy": 0.23801493615996144,
+          "band_coverage": 0.8477475307154902,
+          "mae_vs_zero": 0.9982182962143019
+        },
+        "21": {
+          "mae": 0.06353172240971525,
+          "rmse": 0.08623710302897421,
+          "direction_accuracy": 0.21071705928035206,
+          "band_coverage": 0.8664250582448874,
+          "mae_vs_zero": 1.018991879132974
+        }
+      }
+    },
+    {
+      "variant": "full|reg|short",
+      "horizons": {
+        "5": {
+          "mae": 0.02863945728812261,
+          "rmse": 0.03966689986153386,
+          "direction_accuracy": 0.4630209588051072,
+          "band_coverage": 0.8405203565405927,
+          "mae_vs_zero": 1.010630833502363
+        },
+        "21": {
+          "mae": 0.06286638032566595,
+          "rmse": 0.08467434957497412,
+          "direction_accuracy": 0.45586331866425056,
+          "band_coverage": 0.858400207092933,
+          "mae_vs_zero": 1.0083203885015792
+        }
+      }
+    },
+    {
+      "variant": "full|base|short",
+      "horizons": {
+        "5": {
+          "mae": 0.028736833756379032,
+          "rmse": 0.039714228640126914,
+          "direction_accuracy": 0.46013008913514813,
+          "band_coverage": 0.8354613346181643,
+          "mae_vs_zero": 1.014067059974375
+        },
+        "21": {
+          "mae": 0.06272135073200463,
+          "rmse": 0.08440728425526571,
+          "direction_accuracy": 0.4436966088532229,
+          "band_coverage": 0.862024333419622,
+          "mae_vs_zero": 1.0059942438203162
+        }
+      }
+    },
+    {
+      "variant": "full|base|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.028663521393340777,
+          "rmse": 0.039699808863489144,
+          "direction_accuracy": 0.48687063358226934,
+          "band_coverage": 0.8308841243073958,
+          "mae_vs_zero": 1.0114800090460705
+        },
+        "21": {
+          "mae": 0.06306628533325492,
+          "rmse": 0.08480016297939146,
+          "direction_accuracy": 0.5415480196738286,
+          "band_coverage": 0.8604711364224695,
+          "mae_vs_zero": 1.0115266856332312
+        }
+      }
+    },
+    {
+      "variant": "w126|reg|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028384911292852665,
+          "rmse": 0.039562940441633304,
+          "direction_accuracy": 0.42327150084317033,
+          "band_coverage": 0.8470248132980005,
+          "mae_vs_zero": 1.0016483996253411
+        },
+        "21": {
+          "mae": 0.06367662531173719,
+          "rmse": 0.0867478964121112,
+          "direction_accuracy": 0.447320735179912,
+          "band_coverage": 0.868495987574424,
+          "mae_vs_zero": 1.0213159917939048
+        }
+      }
+    },
+    {
+      "variant": "full_hl63|reg|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.02863309127275979,
+          "rmse": 0.03991199814801818,
+          "direction_accuracy": 0.5015658877378945,
+          "band_coverage": 0.8378703926764635,
+          "mae_vs_zero": 1.010406189182204
+        },
+        "21": {
+          "mae": 0.06331196055054487,
+          "rmse": 0.08632829130466849,
+          "direction_accuracy": 0.5115195443955475,
+          "band_coverage": 0.8677193890758478,
+          "mae_vs_zero": 1.0154670959011638
+        }
+      }
+    },
+    {
+      "variant": "full_hl63|base|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.02881514379049089,
+          "rmse": 0.040253229055394274,
+          "direction_accuracy": 0.3406408094435076,
+          "band_coverage": 0.8410021681522525,
+          "mae_vs_zero": 1.0168304690100234
+        },
+        "21": {
+          "mae": 0.06332398009047402,
+          "rmse": 0.08588145044253855,
+          "direction_accuracy": 0.32254724307533006,
+          "band_coverage": 0.8703080507377686,
+          "mae_vs_zero": 1.0156598785475988
+        }
+      }
+    },
+    {
+      "variant": "full_hl63|reg|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028798928918963778,
+          "rmse": 0.04011027554883578,
+          "direction_accuracy": 0.47217537942664417,
+          "band_coverage": 0.845579378463021,
+          "mae_vs_zero": 1.0162582776810567
+        },
+        "21": {
+          "mae": 0.06345546683847385,
+          "rmse": 0.08644812933977987,
+          "direction_accuracy": 0.45612218483044265,
+          "band_coverage": 0.8643541289153508,
+          "mae_vs_zero": 1.0177688081239349
+        }
+      }
+    },
+    {
+      "variant": "w252|base|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.028969563264344876,
+          "rmse": 0.040503526404084556,
+          "direction_accuracy": 0.5044567574078536,
+          "band_coverage": 0.8506384003854492,
+          "mae_vs_zero": 1.022279632379288
+        },
+        "21": {
+          "mae": 0.06328218913505008,
+          "rmse": 0.08578641174852955,
+          "direction_accuracy": 0.5198032617136941,
+          "band_coverage": 0.8630597980843904,
+          "mae_vs_zero": 1.0149895890830134
+        }
+      }
+    },
+    {
+      "variant": "w252|base|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.02901148700526678,
+          "rmse": 0.04043877297795842,
+          "direction_accuracy": 0.46976632136834495,
+          "band_coverage": 0.8525656468320887,
+          "mae_vs_zero": 1.0237590397858316
+        },
+        "21": {
+          "mae": 0.06344431877454319,
+          "rmse": 0.0858896743640813,
+          "direction_accuracy": 0.4545689878332902,
+          "band_coverage": 0.8672016567434636,
+          "mae_vs_zero": 1.0175900031713456
+        }
+      }
+    },
+    {
+      "variant": "full_hl63|base|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.02915255042472573,
+          "rmse": 0.04096954242360488,
+          "direction_accuracy": 0.3372681281618887,
+          "band_coverage": 0.845579378463021,
+          "mae_vs_zero": 1.0287368939312598
+        },
+        "21": {
+          "mae": 0.06382346102040148,
+          "rmse": 0.08718311539794923,
+          "direction_accuracy": 0.30908620243334195,
+          "band_coverage": 0.8659073259125032,
+          "mae_vs_zero": 1.0236711049408571
+        }
+      }
+    },
+    {
+      "variant": "w252|reg|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.029398546968860864,
+          "rmse": 0.040767628216805324,
+          "direction_accuracy": 0.45193929173693087,
+          "band_coverage": 0.8357022404239942,
+          "mae_vs_zero": 1.0374176342796844
+        },
+        "21": {
+          "mae": 0.0638125835176365,
+          "rmse": 0.08646792692869684,
+          "direction_accuracy": 0.4460264043489516,
+          "band_coverage": 0.8643541289153508,
+          "mae_vs_zero": 1.0234966395468403
+        }
+      }
+    },
+    {
+      "variant": "w252|reg|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.02940263881016856,
+          "rmse": 0.04079369348376447,
+          "direction_accuracy": 0.4598891833293182,
+          "band_coverage": 0.8344977113948446,
+          "mae_vs_zero": 1.037562027413596
+        },
+        "21": {
+          "mae": 0.0638204128904739,
+          "rmse": 0.08656838109282862,
+          "direction_accuracy": 0.4429200103546466,
+          "band_coverage": 0.868237121408232,
+          "mae_vs_zero": 1.0236222156690895
+        }
+      }
+    },
+    {
+      "variant": "full_hl126|reg|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.029286658974935792,
+          "rmse": 0.041135649930755636,
+          "direction_accuracy": 0.47940255360154177,
+          "band_coverage": 0.8390749217056132,
+          "mae_vs_zero": 1.033469324246369
+        },
+        "21": {
+          "mae": 0.06417435592509507,
+          "rmse": 0.08730917230709072,
+          "direction_accuracy": 0.4470618690137199,
+          "band_coverage": 0.8646129950815429,
+          "mae_vs_zero": 1.0292991446783288
+        }
+      }
+    },
+    {
+      "variant": "w126|reg|short",
+      "horizons": {
+        "5": {
+          "mae": 0.03077647115339469,
+          "rmse": 0.04218076524223624,
+          "direction_accuracy": 0.5372199470007227,
+          "band_coverage": 0.8053481088894242,
+          "mae_vs_zero": 1.0860419029977935
+        },
+        "21": {
+          "mae": 0.06118116272543363,
+          "rmse": 0.0857679628460813,
+          "direction_accuracy": 0.63137457934248,
+          "band_coverage": 0.848563292777634,
+          "mae_vs_zero": 0.9812910087826674
+        }
+      }
+    },
+    {
+      "variant": "full_hl126|base|spec|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.029615279629902184,
+          "rmse": 0.041535249506150354,
+          "direction_accuracy": 0.47048903878583476,
+          "band_coverage": 0.8426885087930619,
+          "mae_vs_zero": 1.0450657090204796
+        },
+        "21": {
+          "mae": 0.06423485317701097,
+          "rmse": 0.08704083089658152,
+          "direction_accuracy": 0.4524980585037536,
+          "band_coverage": 0.8638363965829666,
+          "mae_vs_zero": 1.0302694663707679
+        }
+      }
+    },
+    {
+      "variant": "full_hl63|reg|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.029888616173564028,
+          "rmse": 0.04125226709694256,
+          "direction_accuracy": 0.5015658877378945,
+          "band_coverage": 0.8159479643459407,
+          "mae_vs_zero": 1.0547112248613886
+        },
+        "21": {
+          "mae": 0.06364794666769799,
+          "rmse": 0.08789337383580416,
+          "direction_accuracy": 0.5115195443955475,
+          "band_coverage": 0.8431271032876003,
+          "mae_vs_zero": 1.0208560120503676
+        }
+      }
+    },
+    {
+      "variant": "full_hl126|reg|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.02951130071477568,
+          "rmse": 0.0416300838737439,
+          "direction_accuracy": 0.463743676222597,
+          "band_coverage": 0.8376294868706335,
+          "mae_vs_zero": 1.0413964950195373
+        },
+        "21": {
+          "mae": 0.06453883324218762,
+          "rmse": 0.08805948351411205,
+          "direction_accuracy": 0.4457675381827595,
+          "band_coverage": 0.8633186642505825,
+          "mae_vs_zero": 1.0351450341357298
+        }
+      }
+    },
+    {
+      "variant": "w126|reg|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.03117678005864117,
+          "rmse": 0.04278781146212628,
+          "direction_accuracy": 0.533365454107444,
+          "band_coverage": 0.8055890146952541,
+          "mae_vs_zero": 1.1001680269147942
+        },
+        "21": {
+          "mae": 0.060956889258944956,
+          "rmse": 0.08571033356869845,
+          "direction_accuracy": 0.6230908620243334,
+          "band_coverage": 0.8532228837690914,
+          "mae_vs_zero": 0.9776938634135689
+        }
+      }
+    },
+    {
+      "variant": "full_hl126|base|short|shrunk",
+      "horizons": {
+        "5": {
+          "mae": 0.029775621262459393,
+          "rmse": 0.04196580959537982,
+          "direction_accuracy": 0.4781980245723922,
+          "band_coverage": 0.8422066971814021,
+          "mae_vs_zero": 1.0507238538702994
+        },
+        "21": {
+          "mae": 0.0641037872320626,
+          "rmse": 0.08710063371603187,
+          "direction_accuracy": 0.4566399171628268,
+          "band_coverage": 0.8674605229096557,
+          "mae_vs_zero": 1.0281672860981794
+        }
+      }
+    },
+    {
+      "variant": "full_hl63|base|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.03027614061494395,
+          "rmse": 0.042663661914710375,
+          "direction_accuracy": 0.49650686581546616,
+          "band_coverage": 0.8354613346181643,
+          "mae_vs_zero": 1.0683862098743466
+        },
+        "21": {
+          "mae": 0.06386604430636793,
+          "rmse": 0.08848435490320511,
+          "direction_accuracy": 0.5117784105617396,
+          "band_coverage": 0.8511519544395547,
+          "mae_vs_zero": 1.0243541026771181
+        }
+      }
+    },
+    {
+      "variant": "full_hl63|base|short",
+      "horizons": {
+        "5": {
+          "mae": 0.032834731907742956,
+          "rmse": 0.04688879451003863,
+          "direction_accuracy": 0.5039749457961937,
+          "band_coverage": 0.8299205010840761,
+          "mae_vs_zero": 1.1586739281372809
+        },
+        "21": {
+          "mae": 0.06272303223234763,
+          "rmse": 0.08777456377665642,
+          "direction_accuracy": 0.5234273880403831,
+          "band_coverage": 0.8539994822676676,
+          "mae_vs_zero": 1.0060212135785611
+        }
+      }
+    },
+    {
+      "variant": "full_hl63|reg|short",
+      "horizons": {
+        "5": {
+          "mae": 0.032922408657254605,
+          "rmse": 0.04588098107171506,
+          "direction_accuracy": 0.5039749457961937,
+          "band_coverage": 0.8246205733558178,
+          "mae_vs_zero": 1.161767870370414
+        },
+        "21": {
+          "mae": 0.06303020517854589,
+          "rmse": 0.08719321873192559,
+          "direction_accuracy": 0.5179911985503495,
+          "band_coverage": 0.842091638622832,
+          "mae_vs_zero": 1.0109479922930875
+        }
+      }
+    },
+    {
+      "variant": "w126|base|short",
+      "horizons": {
+        "5": {
+          "mae": 0.03302813967527463,
+          "rmse": 0.04475213708542391,
+          "direction_accuracy": 0.5102384967477717,
+          "band_coverage": 0.8014936159961455,
+          "mae_vs_zero": 1.165498912680107
+        },
+        "21": {
+          "mae": 0.06630737933725918,
+          "rmse": 0.09097963413703491,
+          "direction_accuracy": 0.6365519026663216,
+          "band_coverage": 0.8361377168004142,
+          "mae_vs_zero": 1.06351092821819
+        }
+      }
+    },
+    {
+      "variant": "w126|base|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.033607300336841076,
+          "rmse": 0.045303365121999194,
+          "direction_accuracy": 0.5160202360876898,
+          "band_coverage": 0.793784630209588,
+          "mae_vs_zero": 1.185936367770201
+        },
+        "21": {
+          "mae": 0.06558888373470953,
+          "rmse": 0.09032281000353526,
+          "direction_accuracy": 0.6261972560186384,
+          "band_coverage": 0.8351022521356458,
+          "mae_vs_zero": 1.0519869027955946
+        }
+      }
+    },
+    {
+      "variant": "full_hl126|reg|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.03412495054918954,
+          "rmse": 0.048845904931939715,
+          "direction_accuracy": 0.5112021199710913,
+          "band_coverage": 0.8178752107925801,
+          "mae_vs_zero": 1.2042032385528876
+        },
+        "21": {
+          "mae": 0.06571732899383716,
+          "rmse": 0.08994580603668265,
+          "direction_accuracy": 0.5089308827336267,
+          "band_coverage": 0.8389852446285271,
+          "mae_vs_zero": 1.0540470496167387
+        }
+      }
+    },
+    {
+      "variant": "w84|reg|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.03438445530154147,
+          "rmse": 0.04596806120183225,
+          "direction_accuracy": 0.5083112503011322,
+          "band_coverage": 0.7896892315104794,
+          "mae_vs_zero": 1.2133606573380549
+        },
+        "21": {
+          "mae": 0.06715566220499503,
+          "rmse": 0.08960350509678729,
+          "direction_accuracy": 0.5135904737250842,
+          "band_coverage": 0.8345845198032618,
+          "mae_vs_zero": 1.077116625036167
+        }
+      }
+    },
+    {
+      "variant": "full_hl126|reg|short",
+      "horizons": {
+        "5": {
+          "mae": 0.03520728869869159,
+          "rmse": 0.0509836963630885,
+          "direction_accuracy": 0.4955432425921465,
+          "band_coverage": 0.8202842688508794,
+          "mae_vs_zero": 1.2423968500853344
+        },
+        "21": {
+          "mae": 0.06650845315255942,
+          "rmse": 0.0908340654469335,
+          "direction_accuracy": 0.5076365519026663,
+          "band_coverage": 0.8338079213046855,
+          "mae_vs_zero": 1.0667359719778395
+        }
+      }
+    },
+    {
+      "variant": "w84|reg|short",
+      "horizons": {
+        "5": {
+          "mae": 0.034518190795359754,
+          "rmse": 0.046219866527468,
+          "direction_accuracy": 0.5049385690195134,
+          "band_coverage": 0.7981209347145266,
+          "mae_vs_zero": 1.2180799232175268
+        },
+        "21": {
+          "mae": 0.06803971426227794,
+          "rmse": 0.09033463510549679,
+          "direction_accuracy": 0.5156614030546207,
+          "band_coverage": 0.8299249288118044,
+          "mae_vs_zero": 1.0912960275918315
+        }
+      }
+    },
+    {
+      "variant": "w63|reg|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.03459427009728928,
+          "rmse": 0.04695315960431112,
+          "direction_accuracy": 0.4916887496988677,
+          "band_coverage": 0.8195615514333895,
+          "mae_vs_zero": 1.2207646140462596
+        },
+        "21": {
+          "mae": 0.07099214942059635,
+          "rmse": 0.0938212032204879,
+          "direction_accuracy": 0.48770385710587627,
+          "band_coverage": 0.8503753559409785,
+          "mae_vs_zero": 1.138650441038886
+        }
+      }
+    },
+    {
+      "variant": "w252|reg|short",
+      "horizons": {
+        "5": {
+          "mae": 0.036826271858637676,
+          "rmse": 0.051023195457743996,
+          "direction_accuracy": 0.4837388581064804,
+          "band_coverage": 0.8000481811611659,
+          "mae_vs_zero": 1.2995276219397707
+        },
+        "21": {
+          "mae": 0.067286085584348,
+          "rmse": 0.09143661444228282,
+          "direction_accuracy": 0.5078954180688584,
+          "band_coverage": 0.8439037017861766,
+          "mae_vs_zero": 1.0792084991325859
+        }
+      }
+    },
+    {
+      "variant": "w252|reg|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.03693615675079037,
+          "rmse": 0.05132432953164538,
+          "direction_accuracy": 0.4916887496988677,
+          "band_coverage": 0.8002890869669959,
+          "mae_vs_zero": 1.3034052464013088
+        },
+        "21": {
+          "mae": 0.06722173989487756,
+          "rmse": 0.09143995036587294,
+          "direction_accuracy": 0.5047890240745535,
+          "band_coverage": 0.8431271032876003,
+          "mae_vs_zero": 1.0781764519514196
+        }
+      }
+    },
+    {
+      "variant": "w63|reg|short",
+      "horizons": {
+        "5": {
+          "mae": 0.03532751381069992,
+          "rmse": 0.04783457629752802,
+          "direction_accuracy": 0.496988677427126,
+          "band_coverage": 0.8161888701517707,
+          "mae_vs_zero": 1.2466393608261819
+        },
+        "21": {
+          "mae": 0.07176262776908449,
+          "rmse": 0.09450483434481222,
+          "direction_accuracy": 0.49262231426352576,
+          "band_coverage": 0.842091638622832,
+          "mae_vs_zero": 1.1510082231102428
+        }
+      }
+    },
+    {
+      "variant": "full_hl126|base|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.03748600090248821,
+          "rmse": 0.053874853060794335,
+          "direction_accuracy": 0.5022886051553842,
+          "band_coverage": 0.8084798843652132,
+          "mae_vs_zero": 1.3228081787870853
+        },
+        "21": {
+          "mae": 0.06753999581367423,
+          "rmse": 0.09162263540081986,
+          "direction_accuracy": 0.5143670722236604,
+          "band_coverage": 0.8206057468288894,
+          "mae_vs_zero": 1.0832809916119124
+        }
+      }
+    },
+    {
+      "variant": "full_hl126|base|short",
+      "horizons": {
+        "5": {
+          "mae": 0.038407577527361916,
+          "rmse": 0.05655278775271441,
+          "direction_accuracy": 0.5099975909419417,
+          "band_coverage": 0.8082389785593833,
+          "mae_vs_zero": 1.3553288282938996
+        },
+        "21": {
+          "mae": 0.06775213484610729,
+          "rmse": 0.09227900071515545,
+          "direction_accuracy": 0.5185089308827336,
+          "band_coverage": 0.8340667874708776,
+          "mae_vs_zero": 1.0866835115357758
+        }
+      }
+    },
+    {
+      "variant": "w84|base|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.03463054619823039,
+          "rmse": 0.04673579826416647,
+          "direction_accuracy": 0.5136111780293905,
+          "band_coverage": 0.8089616959768731,
+          "mae_vs_zero": 1.2220447272048822
+        },
+        "21": {
+          "mae": 0.07647061125601484,
+          "rmse": 0.10087073844489632,
+          "direction_accuracy": 0.5643282422987316,
+          "band_coverage": 0.7929070670463371,
+          "mae_vs_zero": 1.2265200581166325
+        }
+      }
+    },
+    {
+      "variant": "w84|base|short",
+      "horizons": {
+        "5": {
+          "mae": 0.034768335601128804,
+          "rmse": 0.046808599838183036,
+          "direction_accuracy": 0.5054203806311732,
+          "band_coverage": 0.8024572392194652,
+          "mae_vs_zero": 1.2269070476636141
+        },
+        "21": {
+          "mae": 0.07718845810918448,
+          "rmse": 0.10072048064363465,
+          "direction_accuracy": 0.5583743204763137,
+          "band_coverage": 0.7882474760548797,
+          "mae_vs_zero": 1.2380336781806962
+        }
+      }
+    },
+    {
+      "variant": "w63|base|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.034924595388285365,
+          "rmse": 0.04767669597738197,
+          "direction_accuracy": 0.4972295832329559,
+          "band_coverage": 0.8287159720549265,
+          "mae_vs_zero": 1.2324211521156712
+        },
+        "21": {
+          "mae": 0.0773131511333748,
+          "rmse": 0.1031343411222167,
+          "direction_accuracy": 0.523168521874191,
+          "band_coverage": 0.8273362671498835,
+          "mae_vs_zero": 1.2400336425168594
+        }
+      }
+    },
+    {
+      "variant": "w63|base|short",
+      "horizons": {
+        "5": {
+          "mae": 0.0358821566840271,
+          "rmse": 0.04895048578872259,
+          "direction_accuracy": 0.4957841483979764,
+          "band_coverage": 0.8410021681522525,
+          "mae_vs_zero": 1.2662116307797489
+        },
+        "21": {
+          "mae": 0.07750956665480906,
+          "rmse": 0.10208817477465279,
+          "direction_accuracy": 0.5319699715247217,
+          "band_coverage": 0.8231944084908103,
+          "mae_vs_zero": 1.243183971418482
+        }
+      }
+    },
+    {
+      "variant": "w252|base|spec",
+      "horizons": {
+        "5": {
+          "mae": 0.04157210845427838,
+          "rmse": 0.06139829702867066,
+          "direction_accuracy": 0.5015658877378945,
+          "band_coverage": 0.7981209347145266,
+          "mae_vs_zero": 1.4669989795868832
+        },
+        "21": {
+          "mae": 0.07442418540752854,
+          "rmse": 0.10040522114626543,
+          "direction_accuracy": 0.516438001553197,
+          "band_coverage": 0.8330313228061093,
+          "mae_vs_zero": 1.193697221874175
+        }
+      }
+    },
+    {
+      "variant": "w252|base|short",
+      "horizons": {
+        "5": {
+          "mae": 0.042841454095103836,
+          "rmse": 0.0650553117006253,
+          "direction_accuracy": 0.5044567574078536,
+          "band_coverage": 0.7983618405203565,
+          "mae_vs_zero": 1.5117917223432915
+        },
+        "21": {
+          "mae": 0.07392304322239861,
+          "rmse": 0.1003956698690746,
+          "direction_accuracy": 0.5198032617136941,
+          "band_coverage": 0.8338079213046855,
+          "mae_vs_zero": 1.1856593504365787
+        }
+      }
+    }
+  ]
 }

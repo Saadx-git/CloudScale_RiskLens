@@ -41,3 +41,12 @@ Alarms sitting in INSUFFICIENT_DATA while paused is normal.
 
 ## Other facts
 - Cognito CLI hangs on the dev machine; use boto3 for cognito-idp calls. Never run terraform destroy/import/state rm outside the teardown in docs/SPEC.md section 19.
+
+## Custom domain (optional)
+Gated by `domain_name` in `infra/envs/dev/terraform.tfvars`; empty means nothing below exists.
+1. Buy a domain (Route 53 Domains, or any registrar; a delegated subdomain of a domain you own also works if the DNS provider allows NS records).
+2. Set `domain_name = "<your-domain>"` and `hosted_zone_mode = "create"` (or `"existing"` if the zone is already in Route 53) in `terraform.tfvars`.
+3. Create the zone first so the name servers are known: `terraform apply -target=module.dns.aws_route53_zone.main`, then read `terraform output name_servers`.
+4. At the registrar set the domain's NS records to those four name servers (Route 53 Domains: edit the registered domain's name servers). Propagation can take minutes to hours.
+5. Run the full `terraform apply`. It waits in `aws_acm_certificate_validation` until the NS delegation works (up to ~75 min), then adds the ALB :443 listener (:80 now redirects to HTTPS), CloudFront aliases and certificate, and the Cognito callback/logout URLs for `https://app.<domain>`. CloudFront reaches the ALB over HTTPS via `api.<domain>` from then on.
+6. Check: `dig app.<domain>` and `dig api.<domain>`, then open `https://app.<domain>`.

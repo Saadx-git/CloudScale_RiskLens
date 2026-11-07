@@ -15,9 +15,15 @@ import pandas as pd
 HORIZONS = (5, 21)
 SERIES = ["HBL", "MCB", "MEBL", "OGDC", "PPL", "PSO", "FFC", "EFERT", "LUCK", "DGKC", "HUBC", "SYS", "INDU",
           "SEARL", "ENGROH", "KSE100", "GOLD", "USDPKR"]
-FEATURES = ["ret_1", "ret_5", "ret_21", "ret_63", "vol_21", "vol_63", "vol_ratio", "ma50_gap", "ma200_gap",
-            "drawdown_252", "volume_ratio_20", "kse_ret_21", "kse_vol_21", "usdpkr_ret_21",
-            "asset_class_id", "sector_id", "horizon"]
+FEATURES_SPEC = ["ret_1", "ret_5", "ret_21", "ret_63", "vol_21", "vol_63", "vol_ratio", "ma50_gap", "ma200_gap",
+                 "drawdown_252", "volume_ratio_20", "kse_ret_21", "kse_vol_21", "usdpkr_ret_21",
+                 "asset_class_id", "sector_id", "horizon"]
+# Short-memory set (look-back <= 63 days) plus pooled cross-sectional features.
+FEATURES_SHORT = ["ret_1", "ret_5", "ret_21", "ret_63", "vol_21", "vol_63", "vol_ratio", "ma50_gap", "drawdown_63",
+                  "volume_ratio_20", "kse_ret_21", "kse_vol_21", "usdpkr_ret_21", "rel_kse_21", "xs_rank_ret_21",
+                  "asset_class_id", "sector_id", "horizon"]
+ALL_FEATURES = list(dict.fromkeys(FEATURES_SPEC + FEATURES_SHORT))
+FEATURES = FEATURES_SPEC  # the set the deployed model uses (order = request column order)
 
 ASSET_CLASS_IDS = {"equity": 0, "index": 1, "commodity": 2, "fx": 3}
 SECTOR_IDS = {"Banks": 0, "Oil & Gas Exploration": 1, "Oil & Gas Marketing": 2, "Fertilizer": 3, "Cement": 4,
@@ -46,6 +52,9 @@ def _panel(prices: pd.DataFrame, volume: pd.DataFrame | None) -> dict[str, pd.Da
     f["ma50_gap"] = p / p.rolling(50).mean() - 1
     f["ma200_gap"] = p / p.rolling(200).mean() - 1
     f["drawdown_252"] = p / p.rolling(252, min_periods=252).max() - 1
+    f["drawdown_63"] = p / p.rolling(63, min_periods=63).max() - 1
+    f["rel_kse_21"] = f["ret_21"].sub(f["ret_21"]["KSE100"], axis=0)
+    f["xs_rank_ret_21"] = f["ret_21"].rank(axis=1, pct=True)
     if volume is None:
         vr = pd.DataFrame(0.0, index=p.index, columns=SERIES)
     else:
@@ -97,7 +106,7 @@ def to_csv_lines(df: pd.DataFrame) -> str:
 
 def training_frame(prices: pd.DataFrame, volume: pd.DataFrame | None = None,
                    suspect: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Long frame (columns date, series, FEATURES, close, target) for every (series, t, h) with a full
+    """Long frame (columns date, series, ALL_FEATURES, close, target) for every (series, t, h) with a full
     feature set and a known target. Rows are dropped when a suspect day of that series lies in
     [t-63, t+h] (contaminated features or target)."""
     prices = prices.sort_index()
@@ -114,5 +123,5 @@ def training_frame(prices: pd.DataFrame, volume: pd.DataFrame | None = None,
         fwd = sus.iloc[::-1].rolling(h, min_periods=1).max().iloc[::-1].shift(-1).stack(future_stack=True)
         df["target"] = tgt.reindex(df.index)
         bad = (past.stack(future_stack=True).reindex(df.index).fillna(0) > 0) | (fwd.reindex(df.index).fillna(1) > 0)
-        out.append(df[~bad.to_numpy()].dropna(subset=FEATURES + ["target", "close"]))
+        out.append(df[~bad.to_numpy()].dropna(subset=ALL_FEATURES + ["target", "close"]))
     return pd.concat(out, sort=False).reset_index().sort_values(["date", "series", "horizon"], ignore_index=True)

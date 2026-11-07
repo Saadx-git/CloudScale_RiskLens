@@ -65,6 +65,7 @@ resource "aws_cloudfront_distribution" "main" {
   default_root_object = "index.html"
   price_class         = "PriceClass_100"
   http_version        = "http2and3"
+  aliases             = var.aliases
   comment             = "risklens"
 
   origin {
@@ -79,11 +80,11 @@ resource "aws_cloudfront_distribution" "main" {
   }
   origin {
     origin_id   = "api"
-    domain_name = var.alb_dns_name
+    domain_name = var.api_origin_domain != "" ? var.api_origin_domain : var.alb_dns_name
     custom_origin_config {
       http_port              = 80
       https_port             = 443
-      origin_protocol_policy = "http-only" # shortcut: CloudFront -> ALB is plain HTTP until the ALB has a certificate
+      origin_protocol_policy = var.api_origin_domain != "" ? "https-only" : "http-only" # shortcut: CloudFront -> ALB is plain HTTP until the ALB has a certificate
       origin_ssl_protocols   = ["TLSv1.2"]
     }
   }
@@ -135,7 +136,10 @@ resource "aws_cloudfront_distribution" "main" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = var.certificate_arn == ""
+    acm_certificate_arn            = var.certificate_arn == "" ? null : var.certificate_arn
+    ssl_support_method             = var.certificate_arn == "" ? null : "sni-only"
+    minimum_protocol_version       = var.certificate_arn == "" ? null : "TLSv1.2_2021"
   }
 }
 

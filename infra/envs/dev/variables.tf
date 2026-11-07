@@ -55,3 +55,19 @@ variable "forecast_model_data_url" {
   default     = ""
   description = "s3 URL of the trained forecast model.tar.gz. Empty keeps module.ml off (no endpoint)."
 }
+
+variable "domain_name" {
+  type        = string
+  default     = ""
+  description = "Apex/zone name (e.g. example.com). Empty disables all custom DNS/HTTPS resources."
+}
+
+variable "hosted_zone_mode" {
+  type        = string
+  default     = "create"
+  description = "create a Route 53 zone for domain_name, or use an existing one"
+  validation {
+    condition     = contains(["create", "existing"], var.hosted_zone_mode)
+    error_message = "hosted_zone_mode must be create or existing."
+  }
+}

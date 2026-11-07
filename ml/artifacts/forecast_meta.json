@@ -67,22 +67,54 @@
   },
   "label": "forward log return ln(P[t+h]/P[t]); first CSV column, headerless",
   "split": {
-    "train_end": "2025-10-08",
-    "gap_trading_days": 21,
-    "validation_start": "2025-11-06",
-    "validation_end": "2026-11-06"
+    "train_start": "2026-05-06",
+    "train_end": "2026-10-30",
+    "walk_forward_start": "2025-11-06",
+    "walk_forward_end": "2026-11-06"
   },
   "rows": {
-    "train": 62855,
-    "validation": 8014
+    "train": 4034,
+    "validation": 432
   },
   "z10": {
-    "5": -1.747508799622962,
-    "21": -2.115785009972565
+    "5": -1.3372710705028976,
+    "21": -1.4315131304129163
   },
   "z90": {
-    "5": 1.329010266708054,
-    "21": 1.115768531135221
+    "5": 1.4418652376518557,
+    "21": 1.4390417110053462
   },
-  "z_basis": "in-sample on validation (band coverage is optimistic by construction)"
+  "z_basis": "standardized out-of-sample residuals of the (shrunk) walk-forward predictions, all folds",
+  "model_version": "xgb-v2",
+  "training": {
+    "variant": "w126|base|spec|shrunk",
+    "feature_set": "spec",
+    "window_days": 126,
+    "half_life_days": null,
+    "hp_name": "base",
+    "hyperparameters": {
+      "objective": "reg:squarederror",
+      "base_score": 0.0,
+      "max_depth": 4,
+      "eta": 0.05,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "min_child_weight": 20,
+      "eval_metric": "rmse"
+    },
+    "num_round": 150,
+    "early_stopping_rounds": null,
+    "shrink": 0.2224980350939602,
+    "csv_weights": false
+  },
+  "validation": {
+    "start": "2025-11-06",
+    "end": "2026-04-03"
+  },
+  "validation_start": "2025-11-06",
+  "validation_end": "2026-04-03",
+  "walk_forward": {
+    "start": "2025-11-06",
+    "end": "2026-11-06"
+  }
 }

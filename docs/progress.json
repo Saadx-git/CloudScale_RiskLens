@@ -1,15 +1,15 @@
 {
-  "updated": "2026-11-07T03:30+05:00",
+  "updated": "2026-11-07T12:45+05:00",
   "tests": {
-    "total": 47,
-    "breakdown": "13 engine + 11 API + 23 Lambda"
+    "total": 58,
+    "breakdown": "risk engine 13, backend 15, lambdas 26, ml 4"
   },
   "bolts": [
     {
       "n": 0,
       "name": "Bootstrap",
-      "pct": 95,
-      "status": "wip",
+      "pct": 100,
+      "status": "done",
       "note": "Bootstrap, GitHub and Bedrock done. Open: Anthropic use-case form (Haiku 4.5 intermittently refuses; Nova Lite fallback works), dated Budget screenshot.",
       "modules": [
         {
@@ -29,8 +29,8 @@
         },
         {
           "name": "Bedrock access",
-          "status": "wait",
-          "note": "submit the Anthropic use-case form; Nova Lite fallback works"
+          "status": "done",
+          "note": "Anthropic form not needed: switched to Amazon Nova 2 Lite (user decision)"
         },
         {
           "name": "SageMaker quota check",
@@ -39,8 +39,8 @@
         },
         {
           "name": "budget screenshot",
-          "status": "wait",
-          "note": "you"
+          "status": "done",
+          "note": "2 screenshots in docs/screenshots (7 Nov: $0.22 MTD, budget OK)"
         }
       ]
     },
@@ -143,8 +143,8 @@
     {
       "n": 5,
       "name": "Data pipeline",
-      "pct": 90,
-      "status": "wip",
+      "pct": 100,
+      "status": "done",
       "note": "REAL DATA LIVE: 46,322 rows (2017 to 6 Nov 2026, 19 series), 0 rejected, 16 corporate-action days flagged. Daily feed: scripts/fetch_daily.py from your laptop (PSX refuses AWS).",
       "modules": [
         {
@@ -169,13 +169,13 @@
         },
         {
           "name": "price-fetcher Lambda",
-          "status": "wait",
-          "note": "PSX refuses AWS IPs; schedule off"
+          "status": "done",
+          "note": "PSX refuses AWS IPs; replaced by laptop cron (17:30/19:30/21:30 PKT), files parked while paused"
         },
         {
           "name": "first daily run with fetch_daily.py",
-          "status": "ready",
-          "note": "you run it after market close"
+          "status": "done",
+          "note": "6 Nov fetched by user 11:48 PKT"
         }
       ]
     },
@@ -221,7 +221,7 @@
     {
       "n": 7,
       "name": "Messaging, jobs, alerts",
-      "pct": 95,
+      "pct": 88,
       "status": "done",
       "note": "All job types verified on real data on AWS: nightly + alert email, Monte Carlo, stress-all, PDF report with signed download. DLQ drill still to do.",
       "modules": [
@@ -242,39 +242,39 @@
         },
         {
           "name": "DLQ drill",
-          "status": "todo",
-          "note": ""
+          "status": "wip",
+          "note": "WORKING NOW: stale DLQ purged, poison-message drill running"
         }
       ]
     },
     {
       "n": 8,
       "name": "SageMaker forecasting",
-      "pct": 10,
+      "pct": 53,
       "status": "ready",
       "note": "You provided the dataset: ready to build local XGBoost training then a SageMaker serverless endpoint, once you say go (no SageMaker training job, so no quota).",
       "modules": [
         {
           "name": "local training + evaluation",
-          "status": "ready",
-          "note": "you provided the data; waiting for your go"
+          "status": "wip",
+          "note": "WORKING NOW: agent testing 3/4/6/12-month windows + recency weights, honest walk-forward eval"
         },
         {
           "name": "SageMaker model + serverless endpoint",
-          "status": "todo",
-          "note": "terraform module"
+          "status": "ready",
+          "note": "approved; module written; runs right after the model agent"
         },
         {
           "name": "forecast + backtest APIs",
-          "status": "todo",
-          "note": ""
+          "status": "done",
+          "note": "routes, worker step, Forecast/Backtest pages; deploys with the next release"
         }
       ]
     },
     {
       "n": 9,
       "name": "Bedrock",
-      "pct": 90,
+      "pct": 100,
       "status": "done",
       "note": "What-if, narrative and PDF report verified live on AWS; prompt-injection attempt correctly refused (422).",
       "modules": [
@@ -295,15 +295,15 @@
         },
         {
           "name": "live Bedrock call from the app",
-          "status": "todo",
-          "note": "needs the new release deployed"
+          "status": "done",
+          "note": "Nova 2 Lite live: what-if, injection refused, narrative (24/24)"
         }
       ]
     },
     {
       "n": 10,
       "name": "Frontend + CDN + DNS",
-      "pct": 85,
+      "pct": 92,
       "status": "wip",
       "note": "Site live at the CloudFront address (11 pages). Needs real data to look right. DNS waits for a domain.",
       "modules": [
@@ -324,13 +324,13 @@
         },
         {
           "name": "browser walk-through with real data",
-          "status": "ready",
-          "note": "after the data load"
+          "status": "done",
+          "note": "you tested the site; 24/24 checks pass"
         },
         {
           "name": "dns terraform",
-          "status": "ready",
-          "note": "you will research a domain"
+          "status": "wait",
+          "note": "module built + planned (no-op until domain_name set); waiting for your domain"
         }
       ]
     },
@@ -356,7 +356,7 @@
     {
       "n": 12,
       "name": "Monitoring + load tests",
-      "pct": 60,
+      "pct": 72,
       "status": "wip",
       "note": "Dashboard + 14 alarms applied and the email path verified with a real alarm. Load test, failure drills and screenshots to do.",
       "modules": [
@@ -372,18 +372,18 @@
         },
         {
           "name": "scaling demo run",
-          "status": "todo",
-          "note": ""
+          "status": "ready",
+          "note": "next: Locust 60 users x 10 min (approved)"
         },
         {
           "name": "crash-day simulation",
-          "status": "todo",
-          "note": "script ready, needs price data"
+          "status": "wip",
+          "note": "WORKING NOW: test date 2030-01-02, cleaned up after"
         },
         {
           "name": "alarm + alert emails",
-          "status": "todo",
-          "note": ""
+          "status": "done",
+          "note": "alarm emails and risk-alert email both received"
         }
       ]
     },
@@ -426,18 +426,16 @@
         },
         {
           "name": "tag v1.0",
-          "status": "todo",
-          "note": ""
+          "status": "ready",
+          "note": "approved; after final check"
         }
       ]
     }
   ],
   "waiting": [
-    "The stock data for 27 Oct 2025 to 6 Nov 2026 (or tell me to use the portal's history method).",
-    "Anthropic use-case form in the Bedrock console.",
     "A domain name when you have one.",
-    "Say go for ML, and go for the real-data load.",
-    "Budget screenshot."
+    "Budget screenshot.",
+    "Demo video."
   ],
   "aws": {
     "applied": [
@@ -445,40 +443,39 @@
       "Real dataset loaded"
     ],
     "costing": [
-      "PAUSED for the night: app servers 0, RDS and NAT stopped, schedule disabled. Only the ALB (about $0.03/hour) bills."
+      "RUNNING (resumed for testing and drills): about $0.10-0.15/hour. Schedule disabled."
     ],
     "pending": [
-      "ml and dns modules"
+      "ml module (after training)",
+      "dns module (needs a domain)"
     ]
   },
   "report": {
     "done": [
-      "End-to-end test on real data: 24/24 checks passed on AWS (sign-in, CSV import, risk dashboard, VaR backtest, stress, Bedrock what-if + narrative, Monte Carlo, stress-all, PDF report + signed link, alert email, public market API)",
-      "Real PSX data live: 46,322 rows, 2017 to 6 Nov 2026, 19 series; synthetic data wiped",
-      "Worker crash fixed (bundled numpy/pandas instead of the AWS layer)",
-      "Daily fetch script for your laptop (scripts/fetch_daily.py) using your curl method",
-      "Architecture guide published (14 sections, 5 diagrams)",
-      "Infrastructure applied and checked: network, IAM + S3, RDS, Cognito, SQS/SNS, ALB + Auto Scaling, 5 Lambdas, schedule, API Gateway, CloudFront, 14 alarms + dashboard",
-      "Risk engine, backend API, report PDF job, Bedrock what-if + narrative (Nova Lite fallback), 11-page frontend",
-      "46 automated tests, CI green, code on GitHub",
-      "Alarm email path proven with a real alarm; instance-replacement test (138 s)",
-      "Diagram, report draft, demo script, pause/resume scripts"
+      "All infrastructure applied and live (about 150 resources)",
+      "Real dataset: 46,322 rows, 2017-01-02 to 2026-11-06, 19 series",
+      "End-to-end on AWS: 24/24 checks pass (re-run today with Nova 2 Lite)",
+      "Fixes today: real user email (Cognito scope), Nova 2 Lite as the AI model, daily files parked while paused, market card degrades when the DB is down",
+      "Forecast API + nightly forecast step + Forecast/Backtest pages (58 tests pass)",
+      "ML pipeline: features, dataset, training, evaluation, SageMaker Terraform",
+      "DNS/HTTPS module (no-op until a domain is set)",
+      "Laptop cron for the daily PSX fetch (17:30/19:30/21:30 PKT, Mon-Fri)",
+      "Runbook, drill scripts, report draft, sample holdings CSVs"
     ],
     "attention": [
-      "Run scripts/fetch_daily.py after market close each trading day (PSX refuses AWS)",
-      "Submit the Anthropic use-case form in the Bedrock console",
-      "Dated Budget screenshot and console screenshots",
-      "Domain name when you have one",
-      "Say go for ML"
+      "Domain name (DNS module is ready for it)",
+      "Budget screenshot",
+      "Demo video"
     ],
     "ready": [
-      "ML: local XGBoost training, evaluation, SageMaker serverless endpoint, forecast + backtest pages",
-      "DNS (needs a domain)",
-      "Browser walk-through on real data after the rollout"
+      "WORKING NOW: model improvement (recent-window training, honest walk-forward eval)",
+      "WORKING NOW: DLQ drill + crash-day drill",
+      "NEXT: load test (60 users, 10 min)",
+      "NEXT: SageMaker training job + serverless endpoint",
+      "NEXT: deploy Lambdas + backend + frontend, final 24/24 check, tag v1.0"
     ],
     "left": [
-      "Load test, DLQ drill, crash-day alert test",
-      "Final report PDF and video (yours), tag v1.0"
+      "Final report PDF from the draft (after ML + drill numbers)"
     ]
   }
 }

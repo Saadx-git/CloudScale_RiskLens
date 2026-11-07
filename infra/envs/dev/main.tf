@@ -22,8 +22,8 @@ module "database" {
 
 module "auth" {
   source        = "../../modules/auth"
-  callback_urls = concat(var.callback_urls, ["https://${module.cdn.domain_name}/callback"])
-  logout_urls   = concat(var.logout_urls, ["https://${module.cdn.domain_name}/"])
+  callback_urls = concat(var.callback_urls, ["https://${module.cdn.domain_name}/callback"], module.dns.app_host == "" ? [] : ["https://${module.dns.app_host}/callback"])
+  logout_urls   = concat(var.logout_urls, ["https://${module.cdn.domain_name}/"], module.dns.app_host == "" ? [] : ["https://${module.dns.app_host}/"])
 }
 
 module "messaging" {
@@ -42,6 +42,8 @@ module "compute" {
   public_subnet_ids     = module.network.public_subnet_ids
   app_subnet_ids        = module.network.app_subnet_ids
   sg_alb_id             = module.network.sg_alb_id
+  certificate_arn       = module.dns.certificate_arn
+  https_enabled         = var.domain_name != ""
   sg_app_id             = module.network.sg_app_id
   instance_profile_name = module.iam.ec2_app_instance_profile
   data_bucket           = module.storage.bucket_names["data"]
@@ -105,6 +107,18 @@ module "cdn" {
   reports_bucket_arn     = module.storage.bucket_arns["reports"]
   reports_bucket_domain  = module.storage.bucket_domains["reports"]
   alb_dns_name           = module.compute.alb_dns_name
+  aliases                = module.dns.app_host == "" ? [] : [module.dns.app_host]
+  certificate_arn        = module.dns.certificate_arn
+  api_origin_domain      = module.dns.api_host
+}
+
+module "dns" {
+  source                 = "../../modules/dns"
+  domain_name            = var.domain_name
+  hosted_zone_mode       = var.hosted_zone_mode
+  cloudfront_domain_name = module.cdn.domain_name
+  alb_dns_name           = module.compute.alb_dns_name
+  alb_zone_id            = module.compute.alb_zone_id
 }
 
 # Runtime config the SPA loads from /config.json (kept outside the cdn module to avoid a cycle with auth)

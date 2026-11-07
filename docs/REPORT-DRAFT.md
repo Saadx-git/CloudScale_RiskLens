@@ -74,7 +74,11 @@ Report honestly if the model only slightly beats the baselines.
 
 ## 8. Cost
 TODO: Pricing Calculator table (look up prices yourself) for NAT t4g.micro, EC2 t3.micro x2, ALB, RDS db.t4g.micro + 20 GB gp3, CloudFront, Lambda, SQS/SNS,
-CloudWatch, Bedrock tokens, SageMaker serverless. TODO: Cost Explorer graph filtered on tag `Project=risklens`, dated budget screenshot, total spend to date.
+CloudWatch, Bedrock tokens, SageMaker serverless. Spend to date (7 Nov 2026): **$0.22** month-to-date, forecast $0.22 for the month, budget status OK against the $50 budget; $179.78 of free-plan credits remain. Most of it is the ALB, then VPC public IPv4, RDS and EC2.
+
+![Billing and Cost Management dashboard, 7 Nov 2026](screenshots/budget-dashboard.png)
+
+![Cost and usage with credits remaining, 7 Nov 2026](screenshots/cost-and-usage.png)
 Running cost while up is about $0.06/h for NAT + RDS + ALB; `make pause` removes most of it (ALB and public IPv4 still bill about $0.03/h).
 
 ## 9. AI-DLC evidence

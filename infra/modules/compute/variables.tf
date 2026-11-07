@@ -46,3 +46,9 @@ variable "certificate_arn" {
   default     = ""
   description = "ACM certificate for api.<domain>; empty keeps the ALB on HTTP 80 (until bolt 10)"
 }
+
+variable "https_enabled" {
+  type        = bool
+  default     = false
+  description = "Known-at-plan switch for the :443 listener (certificate_arn is unknown until ACM validates)"
+}

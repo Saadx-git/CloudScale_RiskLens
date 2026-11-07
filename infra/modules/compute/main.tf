@@ -100,14 +100,14 @@ resource "aws_lb_listener" "http" {
   protocol          = "HTTP"
 
   dynamic "default_action" {
-    for_each = var.certificate_arn == "" ? [1] : []
+    for_each = !var.https_enabled ? [1] : []
     content {
       type             = "forward"
       target_group_arn = aws_lb_target_group.api.arn
     }
   }
   dynamic "default_action" {
-    for_each = var.certificate_arn != "" ? [1] : []
+    for_each = var.https_enabled ? [1] : []
     content {
       type = "redirect"
       redirect {
@@ -120,7 +120,7 @@ resource "aws_lb_listener" "http" {
 }
 
 resource "aws_lb_listener" "https" {
-  count             = var.certificate_arn == "" ? 0 : 1
+  count             = var.https_enabled ? 1 : 0
   load_balancer_arn = aws_lb.api.arn
   port              = 443
   protocol          = "HTTPS"

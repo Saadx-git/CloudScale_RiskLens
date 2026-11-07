@@ -13,3 +13,7 @@ output "site_url" { value = "https://${module.cdn.domain_name}" }
 output "cloudfront_distribution_id" { value = module.cdn.distribution_id }
 
 output "forecast_endpoint" { value = try(module.ml[0].endpoint_name, null) }
+
+output "name_servers" { value = module.dns.name_servers }
+output "app_url" { value = module.dns.app_host == "" ? null : "https://${module.dns.app_host}" }
+output "api_url" { value = module.dns.api_host == "" ? null : "https://${module.dns.api_host}" }

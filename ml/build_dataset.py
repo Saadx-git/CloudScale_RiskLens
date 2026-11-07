@@ -29,7 +29,6 @@ from ml.features import (  # noqa: E402
 
 OUT = ROOT / "build" / "ml"
 META = ROOT / "ml" / "artifacts" / "forecast_meta.json"
-GAP_DAYS = 21
 
 
 def load_prices() -> pd.DataFrame:
@@ -52,39 +51,44 @@ def wide(df: pd.DataFrame):
         d.pivot(index="date", columns="ticker", values="suspect")[SERIES].fillna(False).astype(bool)
 
 
-def split(frame: pd.DataFrame, dates: pd.DatetimeIndex):
+def split(frame: pd.DataFrame, dates: pd.DatetimeIndex, cfg: dict):
+    """Production rows: the chosen training window ending at the last date with a known target.
+    Returns (fit, inner|None, weights|None); walk-forward validation period = last 12 months."""
+    from ml.walkforward import GAP, fold_rows
     last = dates[-1]
-    val_start = last - pd.DateOffset(months=12)
-    train_end = dates[dates.searchsorted(val_start) - GAP_DAYS]  # 21 trading days before validation starts
-    tr = frame[frame["date"] <= train_end]
-    va = frame[(frame["date"] >= val_start)]
-    return tr, va, train_end, val_start, last
+    fit, inner, w = fold_rows(frame, dates, len(dates) - 1 + GAP, cfg["window_days"], cfg["half_life_days"])
+    return fit, inner, w, dates[dates.searchsorted(last - pd.DateOffset(months=12))], last
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--upload", action="store_true", help="upload to s3://risklens-data-<acct>/ml/forecast/")
     args = ap.parse_args()
+    meta = json.loads(META.read_text())
+    cfg = meta["training"]  # written by ml/walkforward.py
     px, vol, sus = wide(load_prices())
     print(f"prices {px.shape}, suspect days {int(sus.to_numpy().sum())}")
     frame = training_frame(px, vol, sus)
-    tr, va, train_end, val_start, last = split(frame, px.index)
+    tr, inner, w, val_start, last = split(frame, px.index, cfg)
+    # Channels: train = the chosen window; validation = early-stopping inner slice, or (fixed-round windows) the last
+    # 21 dates of train, used only for monitoring. No instance weights: the chosen variant is unweighted
+    # (a weighted variant would need csv_weights=1 and the weight as the second column).
+    if cfg["half_life_days"]:
+        raise SystemExit("weighted variants need csv_weights=1 + weight column; not implemented (not chosen)")
+    inner = inner if inner is not None else tr[tr["date"] > sorted(tr["date"].unique())[-21]]
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, d in (("train", tr), ("validation", va)):
+    for name, d in (("train", tr), ("validation", inner)):
         (OUT / name).mkdir(exist_ok=True)
         d[["target"] + FEATURES].to_csv(OUT / name / f"{name}.csv", header=False, index=False)
-    va[["date", "series", "horizon", "vol_21", "close", "target"]].to_csv(OUT / "validation_index.csv", index=False)
-    print(f"train {len(tr)} rows (<= {train_end.date()}), validation {len(va)} rows ({val_start.date()}..{last.date()})")
+    print(f"train {len(tr)} rows ({tr['date'].min().date()}..{tr['date'].max().date()}), inner {len(inner)} rows")
 
-    meta = json.loads(META.read_text()) if META.exists() else {}
     meta.update({
         "features": FEATURES, "horizons": list(HORIZONS), "series": SERIES,
         "encodings": {"asset_class_id": ASSET_CLASS_IDS, "sector_id": SECTOR_IDS},
         "label": "forward log return ln(P[t+h]/P[t]); first CSV column, headerless",
-        "split": {"train_end": str(train_end.date()), "gap_trading_days": GAP_DAYS,
-                  "validation_start": str(val_start.date()), "validation_end": str(last.date())},
-        "rows": {"train": len(tr), "validation": len(va)},
-        "z10": meta.get("z10"), "z90": meta.get("z90"),  # filled by ml/evaluate.py
+        "split": {"train_start": str(tr["date"].min().date()), "train_end": str(tr["date"].max().date()),
+                  "walk_forward_start": str(val_start.date()), "walk_forward_end": str(last.date())},
+        "rows": {"train": len(tr), "validation": len(inner)},
     })
     META.parent.mkdir(exist_ok=True)
     META.write_text(json.dumps(meta, indent=2) + "\n")
