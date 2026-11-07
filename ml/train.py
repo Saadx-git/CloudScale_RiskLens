@@ -7,7 +7,6 @@
                                 usable as model_data_url if the SageMaker training quota is 0.
 Data must exist first: ml/build_dataset.py [--upload].
 """
-import os
 import argparse
 import json
 import pickle
