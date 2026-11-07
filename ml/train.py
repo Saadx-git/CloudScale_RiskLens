@@ -9,6 +9,7 @@ Data must exist first: ml/build_dataset.py [--upload].
 """
 import argparse
 import json
+import os
 import pickle
 import tarfile
 from pathlib import Path
