@@ -32,7 +32,7 @@ Architecture: see the figure below (guide: <code>docs/ARCHITECTURE.html</code>).
 <tr>
 <th>Phase</th>
 <th>Service and how RiskLens uses it</th>
-<th>Evidence to capture</th>
+<th>Evidence (screenshots below, in sections 5 and 8, or in the demo)</th>
 </tr>
 </thead>
 <tbody>
@@ -157,6 +157,12 @@ explains results. Every number shown to users comes from the risk engine or the 
 <p><strong>Why relational (RDS PostgreSQL) and not DynamoDB.</strong> The data is highly relational: users own portfolios, portfolios hold assets, assets have daily prices, limits belong to portfolios and alert events to limits, with foreign keys and cascading deletes (deleting an account removes everything it owns in one statement). The core query is analytical: load a holdings x dates price matrix for a date range, join to asset sectors, and aggregate; plus ad-hoc joins for admin and reports. SQL joins, range scans on <code>(asset_id, date)</code>, <code>ON CONFLICT</code> upserts for idempotent ingest, and transactions fit this directly. In DynamoDB each of these access patterns would need its own denormalized table or index and application-side joins. The data is small (about 50,000 price rows), so a single <code>db.t4g.micro</code> handles it; single-AZ was chosen for budget, as the brief allows.</p>
 <p><strong>Versioning and lifecycle rules (and why).</strong> All four buckets have versioning and public access blocked. Uploads bucket: holdings CSVs are only needed until the import Lambda has read them, so objects <strong>expire after 7 days</strong>, old versions after 1 day and incomplete uploads after 1 day: no stale personal data and no storage cost. Reports bucket: PDFs are read soon after creation and rarely afterwards, so they move to <strong>Standard-IA after 30 days and Glacier after 90 days</strong>; old versions expire after 30 days. Data bucket: raw scraped pages under <code>raw/</code> are kept for audit but almost never read, so they move to <strong>Standard-IA after 30 days</strong>; old versions expire after 30 days, while the cleaned price files stay in Standard because ingest and retraining read them.</p>
 <p><strong>SageMaker training.</strong> The brief asks for training and deployment on SageMaker. Training jobs were attempted on seven instance types (<code>ml.m5.large</code>, <code>ml.m5.xlarge</code>, <code>ml.c5.xlarge</code>, <code>ml.m4.xlarge</code>, <code>ml.c4.xlarge</code>, <code>ml.m6i.large</code>, <code>ml.c5.2xlarge</code>); every attempt returned <code>ResourceLimitExceeded</code> with an account quota of 0 instances, because this free-plan account cannot run SageMaker training jobs. <code>ml/train.py</code> therefore trains the identical built-in-compatible XGBoost model (same hyperparameters, <code>xgboost==1.7.6</code> matching the 1.7-1 container) locally and the artifact is deployed to the SageMaker serverless endpoint <code>risklens-forecast</code>, which the app calls nightly and on demand; the endpoint's predictions match the local model exactly. The same script launches the SageMaker training job unchanged once the quota is raised.</p>
+<h3>Working components (console screenshots, 7 Nov 2026; account IDs blacked out)</h3>
+<p><img alt="Phase 1 - custom VPC 10.20.0.0/16: public, app (private) and db (isolated) subnets in two Availability Zones; the 172.31.x subnets belong to the unused default VPC" src="screenshots/subnets.png" /></p>
+<p><img alt="Phase 2 - Auto Scaling group risklens-asg: desired 2, limits 2-4, t3.micro launch template, private app subnets in us-east-1a and us-east-1b" src="screenshots/asg-config.png" /></p>
+<p><img alt="Phase 3 - S3 data bucket: Block Public Access on and a bucket policy denying any non-TLS request" src="screenshots/s3-bucket-policy.png" /></p>
+<p><img alt="Phase 4 - RDS PostgreSQL db.t4g.micro, available, internet access gateway disabled (no public access)" src="screenshots/rds.png" /></p>
+<p><img alt="Phase 5 - the five Lambda functions (Python 3.12)" src="screenshots/lambdas.png" /></p>
 <h2 id="s3">3. Key design decisions (with the reason)</h2>
 <ul>
 <li>NAT instance instead of NAT Gateway; t3.micro / db.t4g.micro; serverless inference: all chosen for the $50 cap.</li>

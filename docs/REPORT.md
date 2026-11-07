@@ -15,7 +15,7 @@ Data: real dataset of 46,322 rows, 2017-01-02 to 2026-11-06, 19 series, 0 reject
 (one-day stock moves beyond +/-11%) and excluded rather than adjusted.
 
 ## 2. Service justification (one line each; screenshot per phase)
-| Phase | Service and how RiskLens uses it | Evidence to capture |
+| Phase | Service and how RiskLens uses it | Evidence (screenshots below, in sections 5 and 8, or in the demo) |
 |---|---|---|
 | 1 Networking | VPC 10.20.0.0/16, 6 subnets in 2 AZs, IGW, NAT *instance* (cost), S3 gateway endpoint, 5 SG-to-SG security groups, no SSH (SSM only) | subnets, route tables (`rt-db` has no default route), SG list |
 | 2 Compute | EC2 Auto Scaling (t3.micro, 2-4, CPU target 50%) behind an ALB; FastAPI + numpy/pandas risk engine | ASG scaling graph, target health |
@@ -55,6 +55,18 @@ Source code: private repository https://github.com/Saadx-git/CloudScale_RiskLens
 **Versioning and lifecycle rules (and why).** All four buckets have versioning and public access blocked. Uploads bucket: holdings CSVs are only needed until the import Lambda has read them, so objects **expire after 7 days**, old versions after 1 day and incomplete uploads after 1 day: no stale personal data and no storage cost. Reports bucket: PDFs are read soon after creation and rarely afterwards, so they move to **Standard-IA after 30 days and Glacier after 90 days**; old versions expire after 30 days. Data bucket: raw scraped pages under `raw/` are kept for audit but almost never read, so they move to **Standard-IA after 30 days**; old versions expire after 30 days, while the cleaned price files stay in Standard because ingest and retraining read them.
 
 **SageMaker training.** The brief asks for training and deployment on SageMaker. Training jobs were attempted on seven instance types (`ml.m5.large`, `ml.m5.xlarge`, `ml.c5.xlarge`, `ml.m4.xlarge`, `ml.c4.xlarge`, `ml.m6i.large`, `ml.c5.2xlarge`); every attempt returned `ResourceLimitExceeded` with an account quota of 0 instances, because this free-plan account cannot run SageMaker training jobs. `ml/train.py` therefore trains the identical built-in-compatible XGBoost model (same hyperparameters, `xgboost==1.7.6` matching the 1.7-1 container) locally and the artifact is deployed to the SageMaker serverless endpoint `risklens-forecast`, which the app calls nightly and on demand; the endpoint's predictions match the local model exactly. The same script launches the SageMaker training job unchanged once the quota is raised.
+
+### Working components (console screenshots, 7 Nov 2026; account IDs blacked out)
+
+![Phase 1 - custom VPC 10.20.0.0/16: public, app (private) and db (isolated) subnets in two Availability Zones; the 172.31.x subnets belong to the unused default VPC](screenshots/subnets.png)
+
+![Phase 2 - Auto Scaling group risklens-asg: desired 2, limits 2-4, t3.micro launch template, private app subnets in us-east-1a and us-east-1b](screenshots/asg-config.png)
+
+![Phase 3 - S3 data bucket: Block Public Access on and a bucket policy denying any non-TLS request](screenshots/s3-bucket-policy.png)
+
+![Phase 4 - RDS PostgreSQL db.t4g.micro, available, internet access gateway disabled (no public access)](screenshots/rds.png)
+
+![Phase 5 - the five Lambda functions (Python 3.12)](screenshots/lambdas.png)
 
 ## 3. Key design decisions (with the reason)
 - NAT instance instead of NAT Gateway; t3.micro / db.t4g.micro; serverless inference: all chosen for the $50 cap.
